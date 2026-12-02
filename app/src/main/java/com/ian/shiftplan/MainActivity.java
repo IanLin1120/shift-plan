@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
         /* ---------- 排程 ---------- */
         @JavascriptInterface public String schedSet(String json) { Sched.set(MainActivity.this, json); return "ok"; }
         @JavascriptInterface public String schedInfo() { try { JSONObject o = new JSONObject(); o.put("count", Sched.sp(MainActivity.this).getInt("count", 0)); o.put("next", Sched.sp(MainActivity.this).getLong("next", 0)); return o.toString(); } catch (Exception e) { return "{}"; } }
-        @JavascriptInterface public void testAlarm(String json) { try { JSONObject t = new JSONObject(json); long now = System.currentTimeMillis(); t.put("id", "test_" + now); if (t.optLong("at") < now + 1000 || t.optLong("at") > now + 60000) t.put("at", now + 3000); Sched.addLocal(MainActivity.this, t); } catch (Exception e) { } }
+        @JavascriptInterface public void testAlarm(String json) { try { JSONObject t = new JSONObject(json); long now = System.currentTimeMillis(); t.put("id", "test_" + now); if (t.optLong("at") < now + 1000 || t.optLong("at") > now + 600000) t.put("at", now + 3000); Sched.addLocal(MainActivity.this, t); } catch (Exception e) { } }
         /** 原生連線（不受瀏覽器 CORS 限制）；完成後呼叫 window.__nbHttp(id, status, text)，status=0 代表連線失敗 */
         @JavascriptInterface public void http(final String id, final String method, final String url, final String headersJson, final String body, final int timeoutMs) {
             new Thread(new Runnable() { public void run() {
@@ -169,7 +169,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String actTake() { String s = Sched.sp(MainActivity.this).getString("acts", "[]"); Sched.sp(MainActivity.this).edit().putString("acts", "[]").apply(); return s; }
         /* ---------- 睡眠模式（勿擾） ---------- */
         @JavascriptInterface public boolean dndState() { return Dnd.isOn(MainActivity.this) && Sched.sp(MainActivity.this).getBoolean("sleepOwned", false); }
-        @JavascriptInterface public String sleepInfo() { try { JSONObject o = new JSONObject(); o.put("sdk", Build.VERSION.SDK_INT); o.put("target", getApplicationInfo().targetSdkVersion); o.put("zen", Dnd.grayNative()); o.put("last", Sched.sp(MainActivity.this).getString("sleepWay", "")); o.put("brand", Build.MANUFACTURER); return o.toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public String sleepInfo() { try { JSONObject o = new JSONObject(); o.put("sdk", Build.VERSION.SDK_INT); o.put("target", getApplicationInfo().targetSdkVersion); o.put("zen", Dnd.grayNative()); o.put("last", Sched.sp(MainActivity.this).getString("sleepWay", "")); o.put("brand", Build.MANUFACTURER); o.put("secure", Dnd.canSecure(MainActivity.this)); o.put("err", Sched.sp(MainActivity.this).getString("sleepErr", "")); o.put("pkg", getPackageName()); return o.toString(); } catch (Exception e) { return "{}"; } }
+        /** 打開手機內建的就寢模式（數位健康）；找不到就開系統設定 */
+        @JavascriptInterface public void openBedtime() { runOnUiThread(new Runnable() { public void run() {
+            String wb = "com.google.android.apps.wellbeing"; PackageManager pm = getPackageManager();
+            Intent[] L = { new Intent().setComponent(new android.content.ComponentName(wb, wb + ".bedtime.ui.BedtimeActivity")), new Intent().setComponent(new android.content.ComponentName(wb, wb + ".settings.TopLevelSettingsActivity")), pm.getLaunchIntentForPackage(wb), new Intent("android.settings.DIGITAL_WELLBEING_SETTINGS"), new Intent(Settings.ACTION_SETTINGS) };
+            for (Intent i : L) { if (i == null) continue; try { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); if (i.resolveActivity(pm) == null && i.getComponent() == null) continue; startActivity(i); return; } catch (Throwable e) { } } } }); }
         @JavascriptInterface public void sleepCfg(String json) { Sched.sp(MainActivity.this).edit().putString("sleepCfg", json).apply(); }
         /* 換桌面上的名稱＋圖示：啟用對應的 activity-alias（L名稱_圖示），停用其他的 */
         @JavascriptInterface public void setLauncher(final int n, final int ic) { runOnUiThread(new Runnable() { public void run() { try {
@@ -201,7 +206,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String permState() {
             try { Context c = MainActivity.this; NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE); JSONObject o = new JSONObject();
                 o.put("notif", nm.areNotificationsEnabled()); o.put("exact", Sched.canExact(c)); o.put("full", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent());
-                o.put("dnd", nm.isNotificationPolicyAccessGranted()); o.put("cal", checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED);
+                o.put("dnd", nm.isNotificationPolicyAccessGranted()); o.put("cal", checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED); o.put("calw", checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED);
                 o.put("battery", ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName())); o.put("overlay", Settings.canDrawOverlays(c)); o.put("write", Settings.System.canWrite(c)); o.put("grayNative", Dnd.grayNative()); o.put("graySecure", Dnd.canSecure(c)); return o.toString(); } catch (Exception e) { return "{}"; } }
         @JavascriptInterface public void permAsk(final String k) { runOnUiThread(new Runnable() { public void run() { try {
             Uri pkg = Uri.parse("package:" + getPackageName()); Intent i = null;
@@ -209,7 +214,7 @@ public class MainActivity extends Activity {
             else if ("exact".equals(k)) i = Build.VERSION.SDK_INT >= 31 ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg) : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg);
             else if ("full".equals(k)) i = Build.VERSION.SDK_INT >= 34 ? new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pkg) : new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
             else if ("dnd".equals(k)) i = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
-            else if ("cal".equals(k)) { if (checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, REQ_CAL); return; } i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg); }
+            else if ("cal".equals(k)) { if (checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED || checkSelfPermission(Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR}, REQ_CAL); return; } i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg); }
             else if ("battery".equals(k)) i = ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName()) ? new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) : new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg);
             else if ("overlay".equals(k)) i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg);
             else if ("write".equals(k)) i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, pkg);
@@ -218,9 +223,24 @@ public class MainActivity extends Activity {
         /* ---------- 手機日曆（含同步到手機的 Google 日曆） ---------- */
         @JavascriptInterface public String calList() {
             JSONArray a = new JSONArray(); if (checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return "[]";
-            try { Cursor c = getContentResolver().query(CalendarContract.Calendars.CONTENT_URI, new String[]{CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.CALENDAR_COLOR}, null, null, null);
-                if (c != null) { while (c.moveToNext()) { JSONObject o = new JSONObject(); o.put("id", c.getLong(0)); o.put("name", c.getString(1)); o.put("acc", c.getString(2)); o.put("color", String.format("#%06X", 0xFFFFFF & c.getInt(3))); a.put(o); } c.close(); } } catch (Exception e) { }
+            try { Cursor c = getContentResolver().query(CalendarContract.Calendars.CONTENT_URI, new String[]{CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.CALENDAR_COLOR, CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.Calendars.IS_PRIMARY}, null, null, null);
+                if (c != null) { while (c.moveToNext()) { JSONObject o = new JSONObject(); o.put("id", c.getLong(0)); o.put("name", c.getString(1)); o.put("acc", c.getString(2)); o.put("color", String.format("#%06X", 0xFFFFFF & c.getInt(3))); o.put("w", c.getInt(4) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR); o.put("type", c.getString(5)); try { o.put("primary", c.getInt(6) == 1); } catch (Throwable t) { } a.put(o); } c.close(); } } catch (Exception e) { }
             return a.toString(); }
+        /** 把計劃寫進手機日曆（選 Google 帳號的日曆，就會由 Google 同步到雲端）。先刪掉這個計劃之前寫過的，再重寫一次；回傳新的事件 id 陣列 */
+        @JavascriptInterface public String calWrite(String json) {
+            JSONArray out = new JSONArray(); if (checkSelfPermission(Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) return "{\"err\":\"perm\"}";
+            try { JSONObject o = new JSONObject(json); JSONArray old = o.optJSONArray("del"); if (old != null) for (int i = 0; i < old.length(); i++) calDel1(old.optLong(i));
+                long cal = o.optLong("cal"); JSONArray L = o.optJSONArray("items"); if (L != null) for (int i = 0; i < L.length(); i++) { JSONObject x = L.getJSONObject(i); android.content.ContentValues v = new android.content.ContentValues();
+                    boolean all = x.optBoolean("allDay"); v.put(CalendarContract.Events.CALENDAR_ID, cal); v.put(CalendarContract.Events.TITLE, x.optString("title")); v.put(CalendarContract.Events.DESCRIPTION, x.optString("desc")); v.put(CalendarContract.Events.EVENT_LOCATION, x.optString("loc"));
+                    v.put(CalendarContract.Events.DTSTART, x.optLong("begin")); v.put(CalendarContract.Events.ALL_DAY, all ? 1 : 0); v.put(CalendarContract.Events.EVENT_TIMEZONE, all ? "UTC" : java.util.TimeZone.getDefault().getID());
+                    String rr = x.optString("rrule"); if (!rr.isEmpty()) { v.put(CalendarContract.Events.RRULE, rr); v.put(CalendarContract.Events.DURATION, x.optString("dur")); String ex = x.optString("exdate"); if (!ex.isEmpty()) v.put(CalendarContract.Events.EXDATE, ex); }
+                    else v.put(CalendarContract.Events.DTEND, x.optLong("end"));
+                    v.put(CalendarContract.Events.HAS_ALARM, 0);
+                    Uri u = getContentResolver().insert(CalendarContract.Events.CONTENT_URI, v); if (u != null) out.put(Long.parseLong(u.getLastPathSegment())); }
+                JSONObject r = new JSONObject(); r.put("ids", out); return r.toString();
+            } catch (Exception e) { return "{\"err\":" + JSONObject.quote(String.valueOf(e.getMessage())) + ",\"ids\":" + out.toString() + "}"; } }
+        @JavascriptInterface public void calDelete(String idsJson) { try { JSONArray a = new JSONArray(idsJson); for (int i = 0; i < a.length(); i++) calDel1(a.optLong(i)); } catch (Exception e) { } }
+        void calDel1(long id) { if (id <= 0) return; try { getContentResolver().delete(android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), null, null); } catch (Throwable t) { } }
         @JavascriptInterface public String calEvents(long from, long to, String ids) {
             JSONArray a = new JSONArray(); if (checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return "[]";
             try { Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon(); android.content.ContentUris.appendId(b, from); android.content.ContentUris.appendId(b, to);

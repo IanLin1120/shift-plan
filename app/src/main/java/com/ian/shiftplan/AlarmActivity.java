@@ -39,6 +39,9 @@ public class AlarmActivity extends Activity {
         try { t = new JSONObject(getIntent().getStringExtra("trig")); } catch (Exception e) { t = new JSONObject(); }
         remind = getIntent().getBooleanExtra("remind", false);
         build();
+        /* 全螢幕提醒＋震動：畫面開著時每 4 秒再震一次（最多 30 秒），比較不會漏掉 */
+        if (remind) { String ms = String.valueOf(t.optJSONArray("modes")); if (ms.contains("\"vib\"") || ms.contains("\"vibn\"")) { final long end = System.currentTimeMillis() + 30000;
+            h.postDelayed(new Runnable() { public void run() { if (isFinishing() || System.currentTimeMillis() > end) return; Sched.vibrate(AlarmActivity.this, Sched.VIB_STRONG); h.postDelayed(this, 4000); } }, 4000); } }
     }
     TextView tv(String s, float sp, int col, boolean bold) { TextView v = new TextView(this); v.setText(s); v.setTextSize(sp); v.setTextColor(col); v.setGravity(Gravity.CENTER); if (bold) v.setTypeface(Typeface.DEFAULT_BOLD); return v; }
     Button btn(String s, boolean pri) { Button x = new Button(this); x.setText(s); x.setTextSize(19); x.setAllCaps(false); x.setTextColor(pri ? Color.WHITE : Color.parseColor("#fbf6ea")); x.setTypeface(Typeface.DEFAULT_BOLD);

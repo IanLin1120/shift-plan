@@ -82,7 +82,7 @@ public class AlarmService extends Service {
         if (full) { notifyRing(b); try { startActivity(fi); } catch (Throwable e) { } }
         else if (!RingBanner.show(this, t)) notifyRing(b);   /* 沒有「顯示在上層」權限：改用系統通知（滑掉＝關閉） */
         play(t.optString("sound"), t.optBoolean("ramp"), true, AudioAttributes.USAGE_ALARM);
-        if (t.optBoolean("vib", true)) { try { vib = (Vibrator) getSystemService(VIBRATOR_SERVICE); long[] p = {0, 900, 700}; if (Build.VERSION.SDK_INT >= 26) vib.vibrate(VibrationEffect.createWaveform(p, 0)); else vib.vibrate(p, 0); } catch (Throwable e) { } }
+        if (t.optBoolean("vib", true)) { try { vib = (Vibrator) getSystemService(VIBRATOR_SERVICE); long[] p = {0, 900, 700}; AudioAttributes va = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(); if (Build.VERSION.SDK_INT >= 26) vib.vibrate(VibrationEffect.createWaveform(p, 0), va); else vib.vibrate(p, 0, va); } catch (Throwable e) { } }
         h.postDelayed(new Runnable() { public void run() { handle(A_SNOOZE); } }, Math.max(1, t.optInt("ring", 10)) * 60000L);
     }
     static Uri resolve(Context c, String s, int type) {

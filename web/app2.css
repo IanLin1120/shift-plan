@@ -251,3 +251,32 @@ textarea{font:inherit;resize:vertical}
 .lpPin{display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0}.lpPin b{background:var(--accent);color:#fff;font-size:.72rem;font-weight:800;padding:.18rem .45rem;border-radius:6px;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .lpPin::after{content:'';width:0;height:0;border:6px solid transparent;border-top-color:var(--accent)}
 .shFoot:has([data-a="manual"]){display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem}
+/* 每晚確認：直接輸入今天的量 */
+.recBox{margin-top:.55rem;padding:.6rem .7rem;border-radius:6px;background:var(--surface-2);border:1px solid var(--border-soft)}
+.recBox>label{display:block;font-size:.82rem;font-weight:800;color:var(--text-2);margin-bottom:.4rem}.recBox>label b{color:var(--accent);font-size:1rem}
+.recBox small.recOut{display:block;margin-top:.35rem;font-size:.76rem;color:var(--muted)}
+.rngIn{display:flex;align-items:center;gap:.45rem;font-weight:800}.rngIn input{flex:1;min-width:0;text-align:center;font-size:1.05rem;font-weight:800}
+.stepIn{display:flex;align-items:center;gap:.45rem}.stepIn input{flex:1;min-width:0;text-align:center;font-size:1.1rem;font-weight:800}.stepIn button{flex:none;width:2.8rem;height:2.6rem;border-radius:6px;background:var(--surface-3);border:1px solid var(--border);font-size:1.3rem;font-weight:900;color:var(--accent)}.stepIn span{flex:none;font-weight:800}
+.recBox input[type=range]{width:100%;accent-color:var(--accent);height:1.6rem}
+/* 長文字一律換行或省略，不超出框 */
+.setR>.t{min-width:0;flex:1 1 auto}.setR .t b,.setR .t small{overflow-wrap:anywhere;word-break:break-word}
+.setR:not(.pmR) .t>b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card b,.card small{overflow-wrap:anywhere}.alT{white-space:nowrap;flex:none;overflow-wrap:normal}
+.alFold{overflow:hidden}.alFold b{flex:0 1 auto}.alFold small,.alFold .alCI,.alFold .chev2{flex-shrink:0}
+.chipRow .chip{max-width:100%;min-width:0}.chipRow .chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.pgTM b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.alNext small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdRow .plR{min-width:0}.miniG{grid-template-columns:minmax(0,1fr)}.miniG.n6,.miniG.n12{grid-template-columns:repeat(2,minmax(0,1fr))}.miniG>*{min-width:0}
+.alFold>b{flex:0 1 auto;width:auto;max-width:calc(100% - 7.5rem);display:block}
+.plR{min-width:0}.plR .grow{flex:1 1 0}.plR b,.plR small{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.plT{flex:none}
+/* 鬧鐘頁：群組快速開關（四格） */
+.qGrp{padding:.65rem .7rem .7rem;margin-bottom:.7rem}
+.qgH{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}.qgH b{font-size:.9rem;font-weight:800}.qgH .lnk{font-size:.82rem}
+.qgG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}
+.qgB{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.5rem .25rem .45rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface-3);min-width:0;transition:.15s}
+.qgB .qgI{font-size:1.35rem;line-height:1.2}.qgB b{font-size:.8rem;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qgB small{font-size:.66rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.qgB.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--surface-3))}.qgB.on small{color:var(--c)}
+.qgB.off{opacity:.55;filter:grayscale(.7)}.qgB.off small{color:var(--danger)}
+.qgB.empty{border-style:dashed;color:var(--muted)}.qgB.sel{outline:3px solid var(--accent);outline-offset:1px}
+.tutL li span b{display:inline}
+.pgLg{margin:.35rem 0 .7rem}

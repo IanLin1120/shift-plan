@@ -11,6 +11,7 @@
   if (!S.onboard) welcome();
   Upd.boot();
   if (!S.holUpd || Date.now() - S.holUpd > 20 * 864e5) setTimeout(() => holUpdate(false), 6000);
+  setTimeout(() => { try { GCal.refresh(); } catch (e) {} }, 8000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { nativeActs(); napCleanup(); syncSched(); refreshAll(); } });
   setInterval(() => { napCleanup(); }, 600000);
   window.__ready = true;

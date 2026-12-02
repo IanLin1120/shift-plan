@@ -59,6 +59,7 @@ function editTodo(src, day) { return new Promise(res => { const isNew = !src; co
     <div class="h3">提醒方式 <small class="muted" style="font-weight:600">可以複選</small></div>
     <div class="modeG ${t.time ? '' : 'dis'}">${MODES.map(([id, ic, n, d]) => { const on = t.modes.includes(id), bl = modeBlocked(t.modes, id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-m="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div>
     <div class="small ${why ? '' : 'muted'}" style="margin:.35rem 0 .2rem;${why ? 'color:var(--danger);font-weight:700' : ''}">${why || (t.time ? '目前：' + modeTxt(t.modes) : '先設定提醒時間，才會在那個時間提醒你')}</div>
+    ${t.time && t.modes.length ? '<button class="btn sm" data-a="tst" style="margin:.3rem 0 .2rem">🧪 30 秒後測試這個提醒方式</button>' : ''}
     <div class="field" style="margin-top:.7rem"><label>標題</label><input id="tdTi" value="${esc(t.title)}" placeholder="例如：交月報、買牛奶"></div>
     <div class="seg" data-seg="type"><button data-v="list" class="${t.type === 'list' ? 'on' : ''}">☑️ 條列清單</button><button data-v="text" class="${t.type === 'text' ? 'on' : ''}">📝 直接寫內容</button></div>
     ${t.type === 'list' ? listEditor('it', t.items, '新增一項，按 Enter') : `<textarea id="tdTx" rows="7" placeholder="寫下要做的事…" style="margin-top:.6rem">${esc(t.text)}</textarea>`}
@@ -70,6 +71,7 @@ function editTodo(src, day) { return new Promise(res => { const isNew = !src; co
     if (d.m) { if (!t.time) { const v = await timePick(''); if (!v) return; t.time = v; } const r = modeToggle(t.modes, d.m); t.modes = r[0]; why = r[1]; if (why) buzz(30); draw(); return; }
     why = ''; if (b.closest('[data-seg="type"]')) { if (d.v === 'list' && t.type === 'text' && t.text.trim() && !t.items.length) t.items = t.text.split('\n').map(x => x.trim()).filter(Boolean).map(x => ({t: x, done: false}));
       else if (d.v === 'text' && t.type === 'list' && !t.text.trim() && t.items.length) t.text = t.items.map(i => (i.done ? '✓ ' : '・') + i.t).join('\n'); t.type = d.v; }
+    else if (d.a === 'tst') { testRemind(t.modes, 30, todoTitle(t)); return; }
     else if (d.a === 'date') { const k = await datePick(t.date); if (k) t.date = k; } else if (d.a === 'time') { const v = await timePick(t.time); if (v != null) t.time = v; if (!t.time) t.modes = t.modes.length ? t.modes : ['notif']; } else return;
     draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync(); const a = b.dataset.a;

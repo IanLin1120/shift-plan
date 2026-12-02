@@ -34,7 +34,7 @@ function buildTriggers() { const now = Date.now(), T = [], H = now + 45 * 864e5;
 let schedT = null;
 function dataChanged() { clearTimeout(schedT); schedT = setTimeout(syncSched, 400); }
 function syncSched() { if (!DB.sh) return; const T = buildTriggers(); Web.trigs = T;
-  if (IS_APP && NB.schedSet) { try { NB.schedSet(JSON.stringify({trigs: T, sleepOn: !!S.sleepOn, app: APP_NAME, warnDays: 7, cats: DB.acats.map(c => ({id: c.id, name: c.name, icon: c.icon, on: c.on !== false})), qsNotif: !!S.qsNotif, sleep: {gray: S.sleepGray !== false, dim: S.sleepDim !== false, lv: S.sleepDimLv || 10}})); } catch (e) { console.error(e); } }
+  if (IS_APP && NB.schedSet) { try { NB.schedSet(JSON.stringify({trigs: T, sleepOn: !!S.sleepOn, app: APP_NAME, warnDays: 7, cats: (() => { const q = qCats().filter(Boolean), rest = DB.acats.filter(c => !q.includes(c)); return [...q, ...rest].map(c => ({id: c.id, name: c.name, icon: c.icon, on: c.on !== false})); })(), qsNotif: !!S.qsNotif, sleep: {gray: S.sleepGray !== false, dim: S.sleepDim !== false, lv: S.sleepDimLv || 10}})); } catch (e) { console.error(e); } }
   if (typeof renderAlarm === 'function' && curTab === 'Alarm' && !sheets.length) renderAlarm(); }
 
 /* ---------- 網頁版：開著頁面時也能響（測試用；真正的鬧鐘請用 App） ---------- */

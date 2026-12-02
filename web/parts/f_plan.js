@@ -23,7 +23,8 @@ const Cal = {ev: {}, cals: null,
   load(Y, Mo, span) { if (!this.on()) return; const a = new Date(Y, Mo, 1), b = new Date(Y, Mo + (span || 1), 1); const key = ymd(a) + '_' + (span || 1); if (this.ev[key] && Date.now() - this.ev[key].t < 120000) return;
     try { const L = JSON.parse(NB.calEvents(a.getTime(), b.getTime(), (S.calIds || []).join(',')) || '[]'); this.ev[key] = {t: Date.now(), L}; } catch (e) { this.ev[key] = {t: Date.now(), L: []}; } },
   on_(k) { if (!this.on()) return []; const s = ymdDate(k).getTime(), e = s + 864e5, seen = new Set(), out = [];
-    Object.values(this.ev).forEach(o => o.L.forEach(x => { const id = x.id + '_' + x.begin; if (seen.has(id)) return; if (x.begin < e && (x.end > s || (x.end === x.begin && x.begin >= s))) { if (x.allDay && x.end <= s + 1) return; seen.add(id); out.push(x); } })); return out.sort((a, b) => b.allDay - a.allDay || a.begin - b.begin); },
+    const mine = GCal.ids();
+    Object.values(this.ev).forEach(o => o.L.forEach(x => { const id = x.id + '_' + x.begin; if (seen.has(id) || mine.has(+x.id)) return; if (x.begin < e && (x.end > s || (x.end === x.begin && x.begin >= s))) { if (x.allDay && x.end <= s + 1) return; seen.add(id); out.push(x); } })); return out.sort((a, b) => b.allDay - a.allDay || a.begin - b.begin); },
   clear() { this.ev = {}; }
 };
 const evTime = x => x.allDay ? '整天' : new Date(x.begin).toTimeString().slice(0, 5) + '–' + new Date(x.end).toTimeString().slice(0, 5);
@@ -108,7 +109,7 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
       ${p.allDay ? '' : `<div class="fld2"><button class="tpBtn" data-a="start"><small>開始</small><b>${p.start || '--:--'}</b></button><button class="tpBtn" data-a="stop"><small>結束</small><b>${p.stop || '--:--'}</b></button></div>`}
       <div class="setR card col"><div class="t"><b>重複</b></div><div class="seg grid3" data-seg="rep">${REPS.map(([v, n]) => `<button data-v="${v}" class="${r.type === v ? 'on' : ''}">${n}</button>`).join('')}</div>${r.type !== 'none' ? `<button class="btn sm" data-a="until" style="margin-top:.5rem">重複到：${r.until ? dayLabel(r.until) : '不限'}</button>` : ''}</div>
       <div class="h3">🔔 提醒</div><div class="chipRow">${REMS.map(([m, n]) => `<button class="chip ${(p.remind || []).includes(m) ? 'on' : ''}" data-rm="${m}">${n}</button>`).join('')}</div>
-      ${(p.remind || []).length ? `<div class="modeG sm">${MODES.map(([id, ic, n, d]) => { const on = (p.rmode || []).includes(id), bl = modeBlocked(p.rmode || [], id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-md="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div><div class="small" style="${why ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${why || '提醒方式：' + modeTxt(p.rmode)}</div>` : ''}
+      ${(p.remind || []).length ? `<div class="modeG sm">${MODES.map(([id, ic, n, d]) => { const on = (p.rmode || []).includes(id), bl = modeBlocked(p.rmode || [], id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-md="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div><div class="small" style="${why ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${why || '提醒方式：' + modeTxt(p.rmode)}</div><button class="btn sm" data-a="tst" style="margin-top:.35rem">🧪 30 秒後測試這個提醒方式</button>` : ''}
       <div class="h3">📍 地點・會議室</div><div class="field"><label>會議室</label><input id="plRm" value="${esc(p.room)}" placeholder="例如：3F 大會議室"></div>
       <div class="field"><label>地點</label><button class="locBtn ${p.loc ? 'has' : ''}" data-a="loc"><span class="gRi">${p.loc ? '📍' : '🗺️'}</span><span class="t"><b>${p.loc ? esc(p.loc) : '選擇地點'}</b><small>${p.loc ? esc(p.addr || (p.lat != null ? '已標在地圖上' : '只有文字（沒有標在地圖上）')) : '用地圖搜尋店名、公司或地址'}</small></span><span class="chev">›</span></button>
       ${p.loc ? `<div class="locActs"><button class="btn sm" data-a="nav">🧭 導航</button><button class="btn sm" data-a="map">🗺️ Google 地圖</button><button class="btn sm" data-a="locX">✕ 清除</button></div>` : ''}</div>
@@ -127,16 +128,17 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
     else if (d.a === 'date') { const k = await datePick(p.date); if (k) { p.date = k; if (p.end && p.end < k) p.end = ''; } } else if (d.a === 'end') { const k = await datePick(p.end || p.date); if (k) p.end = k > p.date ? k : ''; }
     else if (d.a === 'allDay') p.allDay = !p.allDay; else if (d.a === 'start' || d.a === 'stop') { const v = await timePick(p[d.a]); if (v != null) p[d.a] = v; }
     else if (d.a === 'until') { const k = await datePick(p.rep.until || p.date); p.rep.until = k && k >= p.date ? k : ''; }
+    else if (d.a === 'tst') { testRemind(p.rmode && p.rmode.length ? p.rmode : ['notif'], 30, p.title || '計劃提醒'); return; }
     else if (d.a === 'map') { openUrl(gmUrl(p)); return; } else if (d.a === 'nav') { openUrl(navUrl(p)); return; }
     else if (d.a === 'loc') { sync(); const r = await locPick(p); if (r === undefined) return; Object.assign(p, r); }
     else if (d.a === 'locX') { Object.assign(p, {loc: '', addr: '', lat: null, lon: null, gid: ''}); }
-    else if (d.a === 'skipOcc') { const o = DB.plans.find(x => x.id === p.id); if (o) { (o.ex = o.ex || {})[occK] = 1; savePlans(); saved = true; sh.close(); toast('已刪除 ' + dayLabel(occK) + ' 這一次'); } return; }
+    else if (d.a === 'skipOcc') { const o = DB.plans.find(x => x.id === p.id); if (o) { (o.ex = o.ex || {})[occK] = 1; GCal.push(o); savePlans(); saved = true; sh.close(); toast('已刪除 ' + dayLabel(occK) + ' 這一次'); } return; }
     else return; draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync();
-    if (b.dataset.a === 'del') { if (!await ask(`刪除「${p.title || '這個計劃'}」${(p.rep || {}).type !== 'none' ? '（包含所有重複）' : ''}？`, '刪除', true)) return; const i = DB.plans.findIndex(x => x.id === p.id), old = DB.plans.splice(i, 1)[0]; savePlans(); saved = true; sh.close(); toastUndo('已刪除計劃', () => { DB.plans.push(old); savePlans(); renderPlan(); }); return; }
+    if (b.dataset.a === 'del') { if (!await ask(`刪除「${p.title || '這個計劃'}」${(p.rep || {}).type !== 'none' ? '（包含所有重複）' : ''}？`, '刪除', true)) return; const i = DB.plans.findIndex(x => x.id === p.id), old = DB.plans.splice(i, 1)[0]; GCal.remove(old); savePlans(); saved = true; sh.close(); toastUndo('已刪除計劃', () => { DB.plans.push(old); GCal.push(old); savePlans(); renderPlan(); }); return; }
     if (b.dataset.a === 'cal') { toPhoneCal(p); return; }
     if (!p.title) { toast('請輸入標題'); return; } if (!p.allDay && p.start && p.stop && p.stop <= p.start && !p.end) { if (!await ask('結束時間比開始早，要當成跨到隔天嗎？', '是，跨到隔天')) return; const x = ymdDate(p.date); x.setDate(x.getDate() + 1); p.end = ymd(x); }
-    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); if ((p.remind || []).length) needNotif(); }); }); }
+    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); GCal.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); if ((p.remind || []).length) needNotif(); }); }); }
 /* 加到手機日曆（App：系統的新增行程畫面；網頁：Google 日曆網頁） */
 function toPhoneCal(p) { const b = p.allDay ? ymdDate(p.date) : new Date(p.date + 'T' + (p.start || '09:00') + ':00'), e = p.allDay ? (() => { const x = ymdDate(p.end || p.date); x.setDate(x.getDate() + 1); return x; })() : new Date((p.end || p.date) + 'T' + (p.stop || p.start || '10:00') + ':00');
   const desc = [p.type === 'list' ? (p.items || []).map(i => '・' + i.t).join('\n') : p.text, p.ntype === 'list' ? (p.nitems || []).map(i => '⚠️ ' + i.t).join('\n') : p.ntext].filter(Boolean).join('\n\n'), loc = [p.room, p.loc].filter(Boolean).join('・');
@@ -144,14 +146,44 @@ function toPhoneCal(p) { const b = p.allDay ? ymdDate(p.date) : new Date(p.date 
   const f = d => p.allDay ? ymd(d).replace(/-/g, '') : d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   openUrl(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(p.title)}&dates=${f(b)}/${f(e)}&location=${encodeURIComponent(loc)}&details=${encodeURIComponent(desc)}`); }
 /* 手機日曆設定：開關、選擇要顯示哪些日曆 */
+/* ---------- 計劃同步到 Google 日曆：寫進手機上 Google 帳號的日曆，由 Google 同步到雲端 ---------- */
+const GCal = {
+  on() { return !!(IS_APP && NB.calWrite && S.gcalOn && S.gcalId); },
+  ids() { const s = new Set(); DB.plans.forEach(p => (p.gev || []).forEach(i => s.add(+i))); return s; },
+  ics: (k, hm) => { const d = new Date(k + 'T' + (hm || '00:00') + ':00'); return d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); },
+  utcDay: k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); },
+  items(p) { const r = (p.rep || {}).type || 'none', until = (p.rep || {}).until, all = !!p.allDay || !p.start;
+    const desc = [p.type === 'list' ? (p.items || []).map(i => '・' + i.t).join('\n') : p.text, p.ntype === 'list' ? (p.nitems || []).map(i => '⚠️ ' + i.t).join('\n') : p.ntext, '（由' + APP_NAME + '同步）'].filter(Boolean).join('\n\n');
+    const base = {title: p.title || '（未命名計劃）', desc, loc: [p.room, p.loc].filter(Boolean).join('・'), allDay: all};
+    const one = k => { const e = p.end && p.end > k && r === 'none' ? p.end : k;
+      if (all) return Object.assign({}, base, {begin: this.utcDay(k), end: this.utcDay(e) + 864e5});
+      const b = new Date(k + 'T' + p.start + ':00').getTime(); let en = new Date(e + 'T' + (p.stop || p.start) + ':00').getTime(); if (en <= b) en = b + 3600e3; return Object.assign({}, base, {begin: b, end: en}); };
+    if (r === 'none') return [one(p.date)];
+    if (r === 'work') { const out = [], t0 = ymd(new Date()); for (let i = 0; i < 120; i++) { const d = new Date(); d.setDate(d.getDate() + i); const k = ymd(d); if (k >= p.date && planOn(p, k)) out.push(one(k)); } return out.slice(0, 90); }
+    const f = one(p.date), rr = {daily: 'FREQ=DAILY', wd: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', weekly: 'FREQ=WEEKLY', monthly: 'FREQ=MONTHLY'}[r] + (until ? ';UNTIL=' + (all ? until.replace(/-/g, '') : this.ics(until, '23:59')) : '');
+    const ex = Object.keys(p.ex || {}).map(k => all ? k.replace(/-/g, '') + 'T000000Z' : this.ics(k, p.start)).join(',');
+    return [Object.assign(f, {rrule: rr, dur: all ? 'P1D' : 'P' + Math.round((f.end - f.begin) / 1000) + 'S', exdate: ex})]; },
+  push(p) { if (!this.on() || !p) return; try { const r = JSON.parse(NB.calWrite(JSON.stringify({del: p.gev || [], cal: +S.gcalId, items: this.items(p)}))); p.gev = r.ids || []; if (r.err) toast('⚠️ 同步到 Google 日曆失敗：' + (r.err === 'perm' ? '需要日曆權限' : r.err), 4000); } catch (e) { console.error(e); } },
+  remove(p) { if (IS_APP && NB.calDelete && p && (p.gev || []).length) { NB.calDelete(JSON.stringify(p.gev)); p.gev = []; } },
+  all() { DB.plans.forEach(p => this.push(p)); savePlans(); S.gcalAt = Date.now(); saveS(); },
+  /* 「我的上班日」重複的計劃只寫未來 120 天，每週補寫一次 */
+  refresh() { if (!this.on() || Date.now() - (S.gcalAt || 0) < 7 * 864e5) return; DB.plans.filter(p => (p.rep || {}).type === 'work').forEach(p => this.push(p)); savePlans(); S.gcalAt = Date.now(); saveS(); }
+};
 function calSettings() { if (!IS_APP || !NB.calList) { dialog('📱 連動手機日曆', '安裝 Android App 後，可以直接讀取手機上的日曆（包含同步到手機的 Google 日曆、Outlook…），顯示在「計劃」頁。<br><br>網頁版可以在每個計劃按「加到手機日曆」，送到 Google 日曆。', [['知道了', null]]); return; }
   const st = () => { try { return JSON.parse(NB.permState()).cal; } catch (e) { return false; } };
   const sh = sheet({title: '📱 手機日曆／Google 日曆', full: true, onClose() { Cal.clear(); saveS(); renderPlan(); }});
   const draw = () => { const ok = st(); let L = []; if (ok) { try { L = JSON.parse(NB.calList() || '[]'); } catch (e) {} }
     sh.body.innerHTML = `<div class="setR card"><div class="t"><b>在計劃頁顯示手機日曆</b><small>${ok ? '已允許讀取日曆' : '需要「讀取日曆」權限'}</small></div><button class="sw2 ${S.calSync && ok ? 'on' : ''}" data-a="sw"></button></div>
       ${ok && L.length ? `<div class="h3">要顯示的日曆</div>${L.map(c => `<div class="setR card calR"><span class="pcS sm" style="background:${esc(c.color)}"></span><div class="t"><b>${esc(c.name)}</b><small>${esc(c.acc)}</small></div><button class="sw2 ${!S.calIds || S.calIds.includes(String(c.id)) ? 'on' : ''}" data-cal="${c.id}"></button></div>`).join('')}` : ''}
-      <div class="callout">Google 日曆會透過手機的帳號同步出現在這裡（手機「設定 → 帳號 → Google → 日曆同步」要開啟）。這裡只讀取，不會修改你的日曆；要把計劃放進 Google 日曆，在計劃裡按「📱 加到手機日曆」。</div>`; };
-  draw(); sh.body.onclick = e => { const b = e.target.closest('[data-a],[data-cal]'); if (!b) return; buzz(10);
-    if (b.dataset.a === 'sw') { if (!st()) { NB.permAsk('cal'); S.calSync = true; saveS(); setTimeout(draw, 1500); return; } S.calSync = !S.calSync; }
+      <div class="h3" style="margin-top:1rem">📤 把計劃同步到 Google 日曆</div>
+      <div class="setR card"><div class="t"><b>新增、修改、刪除計劃時自動同步</b><small>${GCal.on() ? '同步到：' + esc(((L.find(c => String(c.id) === String(S.gcalId)) || {}).name) || '') : '選一個 Google 帳號的日曆'}</small></div><button class="sw2 ${GCal.on() ? 'on' : ''}" data-a="gsw"></button></div>
+      ${S.gcalOn && ok ? `<div class="spk c1">${L.filter(c => c.w).sort((a, b) => (b.type === 'com.google') - (a.type === 'com.google')).map(c => `<button data-gcal="${c.id}" class="${String(S.gcalId) === String(c.id) ? 'on' : ''}"><span>${c.type === 'com.google' ? '🟢 ' : ''}${esc(c.name)}${c.acc && c.acc !== c.name ? '・' + esc(c.acc) : ''}</span></button>`).join('')}</div>
+        ${GCal.on() ? '<button class="btn block" data-a="gall" style="margin-bottom:.6rem">🔄 把現有的計劃全部同步一次</button>' : ''}` : ''}
+      <div class="callout">Google 日曆會透過手機的帳號同步（手機「設定 → 帳號 → Google → 日曆同步」要開啟）。同步過去的計劃不會在這裡重複顯示；在 Google 日曆改了不會改回 App，請在 App 裡改。</div>`; };
+  draw(); sh.body.onclick = async e => { const b = e.target.closest('[data-a],[data-cal],[data-gcal]'); if (!b) return; buzz(10);
+    if (b.dataset.a === 'gsw') { const p = permState() || {}; if (!p.calw) { NB.permAsk('cal'); S.gcalOn = true; saveS(); setTimeout(draw, 1500); return; } if (GCal.on() || S.gcalOn) { if (GCal.on() && !await ask('停止同步？已經同步過去的計劃要從 Google 日曆刪掉嗎？', '刪掉', false, '保留')) {} else if (GCal.on()) { DB.plans.forEach(x => GCal.remove(x)); savePlans(); } S.gcalOn = false; } else S.gcalOn = true; }
+    else if (b.dataset.gcal) { S.gcalId = b.dataset.gcal; S.gcalOn = true; saveS(); draw(); if (DB.plans.length && await ask(`要把現有的 ${DB.plans.length} 個計劃都同步到這個日曆嗎？`, '全部同步', false, '之後新增的才同步')) { busy('同步中…'); GCal.all(); busy(false); toast('✅ 已同步'); } }
+    else if (b.dataset.a === 'gall') { busy('同步中…'); GCal.all(); busy(false); toast('✅ 已全部同步'); }
+    else if (b.dataset.a === 'sw') { if (!st()) { NB.permAsk('cal'); S.calSync = true; saveS(); setTimeout(draw, 1500); return; } S.calSync = !S.calSync; }
     else { let L = []; try { L = JSON.parse(NB.calList()).map(c => String(c.id)); } catch (er) {} const cur = new Set(S.calIds || L), id = String(b.dataset.cal); cur.has(id) ? cur.delete(id) : cur.add(id); S.calIds = cur.size === L.length ? null : [...cur]; }
     saveS(); draw(); }; }

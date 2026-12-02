@@ -3,7 +3,18 @@
    ============================================================ */
 const saveProj = debounce(() => { IDB.put('kv', 'projects', DB.projects).catch(saveErr); IDB.put('kv', 'plog', DB.plog).catch(saveErr); dataChanged(); }, 150);
 const SKIPS = [['off', '我的休假日不排'], ['gov', '政府假日不排'], ['we', '週末不排'], ['none', '每天都排']];
-const UNITS = ['頁', '題', '章', '節', '小時', '件', '%', '份', '支', '單元'];
+const UNITS = ['頁', '題', '項', '章', '節', '小時', '件', '%', '份', '支', '單元'];
+const allUnits = () => [...UNITS, ...(S.units || []).filter(u => !UNITS.includes(u))];
+/* 每天怎麼記錄：range＝第幾到第幾（頁數）、count＝直接輸入數量、pct＝拉進度條（目標的幾 %） */
+const REC = [['range', '📄 第幾到第幾'], ['count', '🔢 輸入數量'], ['pct', '🎚️ 拉進度條']];
+const recOf = p => p.rec || (p.unit === '頁' ? 'range' : p.unit === '%' ? 'pct' : 'count');
+const stepOf = p => ['小時', '%'].includes(p.unit) ? .5 : 1;
+function unitPick(cur) { return new Promise(res => { let ok = false; const sh = sheet({title: '單位', onClose() { if (!ok) res(null); }});
+  const draw = () => { sh.body.innerHTML = `<div class="spk c3">${allUnits().map(u => `<button data-u="${esc(u)}" class="${u === cur ? 'on' : ''}"><span>${u === cur ? '✓ ' : ''}${esc(u)}</span></button>`).join('')}<button data-a="add"><span>✏️ 自訂</span></button></div>${(S.units || []).length ? '<div class="small muted">長按自訂的單位可以刪除</div>' : ''}`; };
+  draw(); sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(10);
+    if (b.dataset.u) { ok = true; sh.close(); res(b.dataset.u); return; }
+    const v = ((await askText('自訂單位（例如：張、篇、公里、組）', '')) || '').trim().slice(0, 6); if (!v) return; S.units = [...new Set([...(S.units || []), v])]; saveS(); ok = true; sh.close(); res(v); });
+  sh.body.addEventListener('contextmenu', async e => { const b = e.target.closest('[data-u]'); if (!b || UNITS.includes(b.dataset.u)) return; e.preventDefault(); if (await ask(`刪除自訂單位「${b.dataset.u}」？`, '刪除', true)) { S.units = (S.units || []).filter(u => u !== b.dataset.u); saveS(); draw(); } }); }); }
 const ST = {done: ['✅', '完成', '#4f7a3a'], part: ['🌓', '部分', '#c98a2b'], miss: ['❌', '沒做', '#b8452f']};
 const PSTAT = {done: ['🏁', '已完成', '#4f7a3a'], ahead: ['🚀', '超前', '#3f6185'], ok: ['🟢', '進度正常', '#4f7a3a'], warn: ['🟡', '稍微落後', '#c98a2b'], behind: ['🔴', '落後', '#b8452f'], late: ['⏰', '已逾期', '#b8452f'], wait: ['⏳', '還沒開始', '#7d6c57']};
 const projLive = () => DB.projects.filter(p => !p.arch);
@@ -16,9 +27,9 @@ function projPlan(p, from) { const days = projDays(p); from = from || p.start; p
   Object.keys(p.days).forEach(k => { if (k >= from && !fut.includes(k) && !p.days[k].st) delete p.days[k]; });
   const remain = Math.max(0, (+p.total || 0) - doneQ), n = fut.length; if (!n) return; const intU = !['小時', '%'].includes(p.unit) && Number.isInteger(+p.total), base = intU ? Math.floor(remain / n) : remain / n, extra = intU ? Math.round(remain - base * n) : 0; let acc = doneQ;
   fut.forEach((k, i) => { const q = intU ? base + (i < extra ? 1 : 0) : i === n - 1 ? (+p.total || 0) - acc : Math.round(base * 10) / 10; const a = acc, b = acc + q; acc = b; const old = p.days[k] || {};
-    p.days[k] = Object.assign(old, {qty: Math.max(0, Math.round(q * 10) / 10), plan: old.manual ? old.plan : planText(p, a, b)}); }); }
+    p.days[k] = Object.assign(old, {qty: Math.max(0, Math.round(q * 10) / 10), a: Math.round(a * 10) / 10, plan: old.manual ? old.plan : planText(p, a, b)}); }); }
 function planText(p, a, b) { const r = x => Math.round(x * 10) / 10, u = p.unit; if (p.tpl) return p.tpl.replace(/\{a\}/g, r(a)).replace(/\{from\}/g, Math.floor(a) + 1).replace(/\{b\}|\{to\}/g, r(b)).replace(/\{q\}/g, r(b - a)).replace(/\{u\}/g, u);
-  if (['頁', '題', '章', '節', '單元', '支', '份', '件'].includes(u) && Number.isInteger(r(a)) && Number.isInteger(r(b)) && b - a >= 1) return `第 ${r(a) + 1}–${r(b)} ${u}`; return `完成 ${r(b - a)}${u === '%' ? '%' : ' ' + u}（累計 ${r(b)}${u === '%' ? '%' : ''}）`; }
+  if (recOf(p) === 'range' && Number.isInteger(r(a)) && Number.isInteger(r(b)) && b - a >= 1) return `第 ${r(a) + 1}–${r(b)} ${u}`; return `完成 ${r(b - a)}${u === '%' ? '%' : ' ' + u}（累計 ${r(b)}${u === '%' ? '%' : ''}）`; }
 const dayDone = d => !d || !d.st ? 0 : d.st === 'done' ? (d.act != null && d.act !== '' ? +d.act : +d.qty || 0) : d.st === 'part' ? +d.act || 0 : 0;
 function projStat(p) { const today = ymd(new Date()), days = projDays(p), D = p.days || {}; const total = +p.total || 0;
   const done = Object.values(D).reduce((s, d) => s + dayDone(d), 0); const dueDays = days.filter(k => k < today || (k === today && D[k] && D[k].st)); const due = dueDays.reduce((s, k) => s + (+(D[k] || {}).qty || 0), 0);
@@ -81,41 +92,61 @@ function editProj(src) { return new Promise(res => { const isNew = !src, t0 = ne
     sh.body.innerHTML = `<div class="fld2"><button class="tyC lg" data-a="icon" style="--c:${planColorP(p)}">${esc(p.icon)}</button><div class="field grow"><label>專案名稱</label><input id="pjN" value="${esc(p.name)}" placeholder="例如：讀完一本小說、寫完企劃書"></div></div>
       <div class="seg" data-seg="kind"><button data-v="study" class="${p.kind === 'study' ? 'on' : ''}">📚 學習</button><button data-v="work" class="${p.kind === 'work' ? 'on' : ''}">💼 工作</button></div>
       <div class="fld2" style="margin-top:.7rem"><button class="tpBtn" data-a="start"><small>開始</small><b>${dayLabel(p.start)}</b></button><button class="tpBtn" data-a="end"><small>截止</small><b>${dayLabel(p.end)}</b></button></div>
-      <div class="fld2"><div class="field"><label>總量</label><input id="pjT" type="number" inputmode="decimal" value="${esc(p.total)}"></div><div class="field"><label>單位</label><select id="pjU">${UNITS.map(u => `<option ${p.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
+      <div class="fld2"><div class="field"><label>總量</label><input id="pjT" type="number" inputmode="decimal" value="${esc(p.total)}"></div><div class="field"><label>單位</label><button class="tpBtn wide" data-a="unit" style="min-height:2.9rem;justify-content:center"><b>${esc(p.unit)} ›</b></button></div></div>
       <div class="setR card col"><div class="t"><b>哪些日子要排進度</b><small>依「我的班表」可以避開休假日</small></div><div class="seg grid2" data-seg="skip">${SKIPS.map(([v, t]) => `<button data-v="${v}" class="${p.skip === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-      <div class="pjPrev card">共 <b>${n}</b> 天，平均每天 <b>${fmtQ(p, per)}</b>${n ? `<small>例如第一天：${esc(planText(p, 0, per))}</small>` : '<small style="color:var(--danger)">期間內沒有可以排的日子</small>'}</div>
-      <div class="field"><label>每天進度的文字（選填）</label><input id="pjTp" value="${esc(p.tpl)}" placeholder="例：讀第 {from}–{to} 頁　　{q}＝當天的量、{u}＝單位"></div>
+      <div class="pjPrev card">共 <b>${n}</b> 天，平均每天 <b>${fmtQ(p, per)}</b>${n ? `<small>例如第一天：${esc(planText(p, 0, !['小時', '%'].includes(p.unit) && Number.isInteger(+p.total) ? Math.ceil(per) : per))}</small>` : '<small style="color:var(--danger)">期間內沒有可以排的日子</small>'}</div>
+      <div class="setR card col"><div class="t"><b>每天怎麼記錄進度</b><small>${{range: `像讀書頁數：填「第 幾–幾 ${esc(p.unit)}」`, count: `直接填今天做了幾 ${esc(p.unit)}`, pct: '拉進度條：今天完成目標的幾 %'}[recOf(p)]}</small></div><div class="seg" data-seg="rec">${REC.map(([v, t]) => `<button data-v="${v}" class="${recOf(p) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
       <div class="setR card"><div class="t"><b>每天確認進度的時間</b><small>${p.checkAt ? '這個專案在 ' + p.checkAt + ' 提醒' : '跟著設定頁（' + (S.progCheck || '21:00') + '）'}</small></div><button class="btn sm" data-a="chk">${p.checkAt || '預設'}</button></div>
       <div class="h3">🚩 里程碑</div>${(p.ms || []).map((m, i) => `<div class="msRow"><span>${m.date.slice(5).replace('-', '/')}</span><b class="grow">${esc(m.name)}</b><button class="ic" data-msd="${i}">✕</button></div>`).join('')}<button class="btn sm" data-a="ms">＋ 加里程碑</button>
       <div class="h3">顏色</div><div class="colG">${SH_COLORS.map(c => `<button class="${planColorP(p) === c ? 'on' : ''}" data-col="${c}" style="--c:${c}"></button>`).join('')}</div>`; };
-  const sync = () => { const g = id => $(id, sh.body); if (g('#pjN')) p.name = g('#pjN').value.trim(); if (g('#pjT')) p.total = parseFloat(g('#pjT').value) || 0; if (g('#pjU')) p.unit = g('#pjU').value; if (g('#pjTp')) p.tpl = g('#pjTp').value.trim(); };
+  const sync = () => { const g = id => $(id, sh.body); if (g('#pjN')) p.name = g('#pjN').value.trim(); if (g('#pjT')) p.total = parseFloat(g('#pjT').value) || 0; };
   draw(); sh.body.addEventListener('change', () => { sync(); draw(); });
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); sync(); const d = b.dataset;
-    if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg; p[k] = d.v; if (k === 'kind' && PICONS.slice(0, 3).includes(p.icon)) p.icon = d.v === 'study' ? '📚' : '💼'; }
+    if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg; p[k] = d.v; if (k === 'rec') { p.recSet = true; p.tpl = ''; } if (k === 'kind' && PICONS.slice(0, 3).includes(p.icon)) p.icon = d.v === 'study' ? '📚' : '💼'; }
     else if (d.col) p.color = d.col; else if (d.a === 'icon') { const v = await emojiPick(p.icon); if (v) p.icon = v; }
     else if (d.a === 'start' || d.a === 'end') { const k = await datePick(p[d.a]); if (k) { p[d.a] = k; if (p.end < p.start) p[d.a === 'start' ? 'end' : 'start'] = k; } }
     else if (d.a === 'chk') { const v = await timePick(p.checkAt || S.progCheck); if (v != null) p.checkAt = v; }
+    else if (d.a === 'unit') { const u = await unitPick(p.unit); if (u) { p.unit = u; if (!p.recSet) p.rec = ''; } }
     else if (d.a === 'ms') { const k = await datePick(p.end); if (!k) return; const n = ((await askText('里程碑名稱', '', '例如：完成初稿、期中考')) || '').trim(); if (n) (p.ms = p.ms || []).push({id: uid(), date: k, name: n, done: false}); p.ms.sort((a, b) => a.date.localeCompare(b.date)); }
     else if (d.msd != null) p.ms.splice(+d.msd, 1); else return; draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync();
     if (b.dataset.a === 'del') { if (!await ask(`刪除專案「${p.name}」和所有進度紀錄？`, '刪除', true)) return; DB.projects = DB.projects.filter(x => x.id !== p.id); DB.plog = DB.plog.filter(x => x.pid !== p.id); saveProj(); saved = 'del'; sh.close(); return; }
     if (!p.name) { toast('請輸入專案名稱'); return; } if (!(p.total > 0)) { toast('總量要大於 0'); return; } if (!projDays(p).length) { toast('期間內沒有可以排的日子'); return; }
-    const old = src && JSON.stringify([src.start, src.end, src.total, src.skip, src.unit, src.tpl]), chg = !src || old !== JSON.stringify([p.start, p.end, p.total, p.skip, p.unit, p.tpl]);
+    const old = src && JSON.stringify([src.start, src.end, src.total, src.skip, src.unit, src.tpl, recOf(src)]), chg = !src || old !== JSON.stringify([p.start, p.end, p.total, p.skip, p.unit, p.tpl, recOf(p)]);
     if (chg) { if (!isNew && !await ask('期間、總量或排程方式改了，要從今天起重新平均分配剩下的進度嗎？（已確認的日子不變）', '重新分配', false, '只存設定')) { /* 只存設定 */ } else projPlan(p, isNew ? p.start : (ymd(new Date()) > p.start ? ymd(new Date()) : p.start)); }
     const i = DB.projects.findIndex(x => x.id === p.id); if (i >= 0) DB.projects[i] = p; else DB.projects.push(p); saveProj(); saved = true; sh.close(); if (isNew) toast(`✅ 已排好 ${projDays(p).length} 天的進度`); }); }); }
 
 /* ---------- 每晚確認進度 ---------- */
+/* 今天做了多少：頁數＝兩個框（第幾到第幾）、數量＝加減按鈕、進度條＝目標的幾 % */
+const r1 = x => Math.round(x * 10) / 10;
+function recBox(p, d, t) { const q = +d.qty || 0, m = recOf(p), u = esc(p.unit), act = t.act === '' || t.act == null ? (t.st === 'done' ? q : '') : +t.act;
+  if (m === 'range') { const a0 = (d.a != null ? Math.floor(d.a) : 0) + 1; if (t.ra == null) { t.ra = a0; t.rb = act === '' ? '' : a0 + Math.max(0, Math.round(act)) - 1; }
+    return `<div class="recBox"><label>今天做到</label><div class="rngIn">第<input type="number" inputmode="numeric" data-f="ra" value="${esc(t.ra)}">–<input type="number" inputmode="numeric" data-f="rb" value="${esc(t.rb)}" placeholder="${a0 + Math.round(q) - 1}">${u}</div><small class="recOut">${recOutTxt(p, d, t)}</small></div>`; }
+  if (m === 'pct') { const pc = act === '' ? 0 : Math.round(Math.min(100, act / (q || 1) * 100));
+    return `<div class="recBox"><label>完成目標的 <b class="recPc">${pc}%</b></label><input type="range" min="0" max="100" step="5" data-f="pct" value="${pc}"><small class="recOut">${recOutTxt(p, d, t)}</small></div>`; }
+  return `<div class="recBox"><label>今天完成</label><div class="stepIn"><button data-step="-1">−</button><input type="number" inputmode="decimal" data-f="act" value="${esc(act)}" placeholder="${q}"><button data-step="1">＋</button><span>${u}</span></div><small class="recOut">${recOutTxt(p, d, t)}</small></div>`; }
+function recOutTxt(p, d, t) { const q = +d.qty || 0, a = t.act === '' || t.act == null ? null : +t.act; return a == null ? `目標 ${fmtQ(p, q)}` : `${fmtQ(p, a)} / 目標 ${fmtQ(p, q)}${a >= q ? '・✅ 達成' : ''}`; }
 function checkIn(k, only) { return new Promise(res => { k = k || ymd(new Date()); const L = projLive().filter(p => (p.days || {})[k] && (+p.days[k].qty || p.days[k].plan) && (!only || p.id === only));
   if (!L.length) { toast('這天沒有排進度'); res(); return; } const tmp = {}; L.forEach(p => { const d = p.days[k]; tmp[p.id] = {st: d.st || null, act: d.act != null ? d.act : '', note: d.note || '', carry: S.carry || 'spread'}; });
   const sh = sheet({title: '✔ 確認進度・' + dayLabel(k).slice(5), full: true, foot: '<button class="btn pri block" data-a="ok">儲存</button>', onClose() { res(); }});
   const draw = () => { sh.body.innerHTML = L.map(p => { const d = p.days[k], t = tmp[p.id]; return `<div class="ckC card" data-p="${p.id}"><div class="pjH"><span class="pgPI" style="--c:${planColorP(p)}">${esc(p.icon || '📁')}</span><span class="grow"><b>${esc(p.name)}</b><small>目標：${esc(d.plan || fmtQ(p, +d.qty || 0))}</small></span></div>
     <div class="ckB">${['done', 'part', 'miss'].map(s => `<button class="${t.st === s ? 'on ' + s : ''}" data-s="${s}"><i>${ST[s][0]}</i>${ST[s][1]}</button>`).join('')}</div>
-    ${t.st === 'part' || t.st === 'done' ? `<div class="fld2"><div class="field"><label>實際完成（${esc(p.unit)}）</label><input type="number" inputmode="decimal" data-f="act" value="${esc(t.act)}" placeholder="${t.st === 'done' ? d.qty : '例如 ' + Math.round((+d.qty || 0) / 2)}"></div></div>` : ''}
+    ${t.st === 'miss' ? '' : recBox(p, d, t)}
     ${t.st === 'part' || t.st === 'miss' ? `<div class="setR col" style="padding:.3rem 0"><div class="t"><small>沒做完的部分</small></div><div class="seg wrapSeg" data-c="1">${[['spread', '平均分到之後'], ['next', '加到下一天'], ['none', '不調整']].map(([v, n]) => `<button data-cv="${v}" class="${t.carry === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
     <input data-f="note" value="${esc(t.note)}" placeholder="備註（遇到什麼困難、明天要注意…）" style="margin-top:.4rem"></div>`; }).join('') + '<div class="small muted">每晚的提醒時間可以在「設定 → 進度追蹤」調整。</div>'; };
   draw();
-  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-s],[data-cv]'); if (!b) return; buzz(12); const id = b.closest('[data-p]').dataset.p; if (b.dataset.s) tmp[id].st = tmp[id].st === b.dataset.s ? null : b.dataset.s; else tmp[id].carry = b.dataset.cv; draw(); });
-  sh.body.addEventListener('input', e => { const f = e.target.dataset.f; if (!f) return; tmp[e.target.closest('[data-p]').dataset.p][f] = e.target.value; });
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-s],[data-cv]'); if (!b) return; buzz(12); const id = b.closest('[data-p]').dataset.p; if (b.dataset.s) { const t = tmp[id], q = +L.find(x => x.id === id).days[k].qty || 0; t.st = t.st === b.dataset.s ? null : b.dataset.s; t.ra = null; if (t.st === 'done') t.act = q; else if (t.st === 'miss') t.act = 0; else if (t.st === 'part' && +t.act >= q) t.act = ''; } else tmp[id].carry = b.dataset.cv; draw(); });
+  const autoSt = (id, box) => { const t = tmp[id], p = L.find(x => x.id === id), d = p.days[k], q = +d.qty || 0; if (t.act === '' || t.act == null) return;
+    const st = +t.act >= q ? 'done' : +t.act > 0 ? 'part' : 'miss'; if (st !== t.st) { t.st = st; draw(); return; }
+    const o = $('.recOut', box); if (o) o.textContent = recOutTxt(p, d, t); };
+  sh.body.addEventListener('input', e => { const f = e.target.dataset.f; if (!f) return; const box = e.target.closest('[data-p]'), id = box.dataset.p, t = tmp[id], p = L.find(x => x.id === id), d = p.days[k];
+    if (f === 'note') { t.note = e.target.value; return; }
+    if (f === 'ra' || f === 'rb') { t[f] = e.target.value; t.act = t.ra !== '' && t.rb !== '' ? Math.max(0, +t.rb - +t.ra + 1) : ''; }
+    else if (f === 'pct') { t.act = r1((+d.qty || 0) * +e.target.value / 100); const pc = $('.recPc', box); if (pc) pc.textContent = e.target.value + '%'; }
+    else t.act = e.target.value;
+    clearTimeout(box._t); box._t = setTimeout(() => autoSt(id, box), f === 'pct' ? 300 : 900); });
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; e.stopPropagation(); buzz(10); const box = b.closest('[data-p]'), id = box.dataset.p, t = tmp[id], p = L.find(x => x.id === id);
+    const cur = t.act === '' || t.act == null ? 0 : +t.act; t.act = Math.max(0, r1(cur + +b.dataset.step * stepOf(p))); const i = $('[data-f=act]', box); if (i) i.value = t.act; autoSt(id, box); }, true);
   sh.foot.onclick = () => { buzz(30); L.forEach(p => { const d = p.days[k], t = tmp[p.id]; d.st = t.st; d.act = t.act === '' ? null : +t.act; d.note = t.note.trim(); d.at = Date.now(); if (d.st && d.st !== 'done' || (d.st === 'done' && d.act != null && d.act < d.qty)) carry(p, k, t.carry); });
     S.carry = (tmp[L[0].id] || {}).carry || S.carry; saveS(); saveProj(); sh.close(); const n = L.filter(p => p.days[k].st === 'done').length; toast(n === L.length ? '🎉 全部完成，辛苦了！' : `已記錄：完成 ${n}/${L.length}`); }; }); }
 /* 沒做完的量要怎麼處理 */

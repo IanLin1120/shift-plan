@@ -82,7 +82,9 @@ final class Dnd {
         JSONObject k = cfg(c); boolean gray = k.optBoolean("gray", true), dim = k.optBoolean("dim", true);
         try {
             boolean z = setZen(c, true, gray); sp(c).edit().putString("sleepWay", z ? "zen" : "dnd").apply();
-            if (!z) { nm(c).setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); if (gray) { secureGray(c, true); sp(c).edit().putBoolean("grayOwned", canSecure(c)).apply(); } }
+            if (!z) nm(c).setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+            /* OPPO／小米等手機不一定照系統就寢模式切黑白：有一次性授權時，直接打開系統的「灰階」色彩校正 */
+            if (gray && canSecure(c)) { secureGray(c, true); sp(c).edit().putBoolean("grayOwned", true).apply(); }
             if (dim) brightness(c, true, k.optInt("lv", 10));
             sp(c).edit().putBoolean("sleepOwned", true).apply(); refreshAll(c); return true;
         } catch (Throwable e) { return false; }

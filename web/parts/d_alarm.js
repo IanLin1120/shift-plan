@@ -12,7 +12,10 @@ const SNOOZES = [3, 5, 10, 15, 20, 30], RINGS = [1, 3, 5, 10, 20, 30];
 function alarmDefault() { const c = DB.acats[0]; return {id: 'a' + uid(), on: true, time: '07:00', label: '', cat: c ? c.id : '', rule: {type: 'work', shifts: [], days: [1, 2, 3, 4, 5], date: ymd(new Date()), dates: [], hol: 'any', prev: false},
   sound: null, vib: true, ramp: null, snooze: null, ring: null, sleepOff: true, skip: {}, t: Date.now()}; }
 /* 這個鬧鐘在 k 這天（班別日）要不要響 */
-function alarmOnDay(a, k) { const r = a.rule || {}; if (a.skip && a.skip[k]) return false; const h = holName(k);
+/* 「明天要上班才響」：看響鈴那天的隔天是不是我的上班日（依我的班表） */
+const addDay = (k, n) => { const d = ymdDate(k); d.setDate(d.getDate() + n); return ymd(d); };
+function tmrOk(a, k) { const c = (a.rule || {}).tmr; if (!c) return true; const tom = (a.rule || {}).prev ? k : addDay(k, 1); return c === 'work' ? isMyWork(tom) : !isMyWork(tom); }
+function alarmOnDay(a, k) { const r = a.rule || {}; if (a.skip && a.skip[k]) return false; if (!tmrOk(a, k)) return false; const h = holName(k);
   if (r.hol === 'skip' && h) return false; if (r.hol === 'only' && !h) return false;
   switch (r.type) { case 'work': return isMyWork(k); case 'off': return !isMyWork(k); case 'shift': { const t = shiftOf(k); return !!t && (r.shifts || []).includes(t.code); }
     case 'week': return (r.days || []).includes(ymdDate(k).getDay()); case 'gwork': return !govOff(k); case 'goff': return govOff(k); case 'daily': return true;
@@ -28,7 +31,7 @@ const fmtLeft = ms => { const m = Math.max(0, Math.round(ms / 60000)), d = Math.
 const whenTxt = t => { const d = new Date(t), k = ymd(d), td = ymd(new Date()), tm = new Date(); tm.setDate(tm.getDate() + 1); const lab = k === td ? '今天' : k === ymd(tm) ? '明天' : `${d.getMonth() + 1}/${d.getDate()}(${MWD[d.getDay()]})`; return lab + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function ruleTxt(a) { const r = a.rule, R = RULES.find(x => x[0] === r.type); let s = R ? R[1] : '';
   if (r.type === 'shift') s = (r.shifts || []).map(c => (typeOf(c) || {}).name || c).join('、') || '尚未選班別'; else if (r.type === 'week') s = r.days.length === 7 ? '每天' : '每週' + r.days.map(d => MWD[d]).join(''); else if (r.type === 'once') s = dayLabel(r.date).slice(5); else if (r.type === 'dates') s = (r.dates || []).length + ' 天';
-  if (r.prev) s += '・前一天響'; if (r.hol === 'skip') s += '・國定假日不響'; else if (r.hol === 'only') s += '・只在國定假日'; return s; }
+  if (r.prev) s += '・前一天響'; if (r.tmr === 'work') s += '・明天上班才響'; else if (r.tmr === 'off') s += '・明天休假才響'; if (r.hol === 'skip') s += '・國定假日不響'; else if (r.hol === 'only') s += '・只在國定假日'; return s; }
 const sndName = s => !s || s.k === 'def' ? '預設鈴聲' : s.name || '自訂鈴聲';
 
 /* ---------- 鬧鐘頁 ---------- */
@@ -38,6 +41,7 @@ function renderAlarm() { const box = $('#alarmBody'); if (!box || !DB.sh) return
   const week = Array.from({length: 7}, (_, i) => { const d = new Date(now); d.setDate(d.getDate() + i); return ymd(d); });
   const sl = Sleep.state();
   box.innerHTML = `<div class="alNext card ${nx ? '' : 'none'}"><div class="grow"><small>${nx ? '下一個鬧鐘・' + esc(acatOf(nx.a.cat).icon + ' ' + acatOf(nx.a.cat).name) : '沒有排定的鬧鐘'}</small><b>${nx ? whenTxt(nx.t) : '--:--'}</b><span>${nx ? esc(nx.a.label || ruleTxt(nx.a)) + '・還有 ' + fmtLeft(nx.t - Date.now()) : '按「＋ 新增鬧鐘」開始'}</span></div><button class="alSrc" data-a="shift"><small>我的班表</small><b>${esc(srcShort())}</b><span>${Object.keys(DB.sh.roster).length ? '含匯入・' : ''}查看 ›</span></button></div>
+    ${qgHtml()}
     <div class="wkStrip card">${week.map((k, i) => { const t = shiftOf(k), d = ymdDate(k), h = holName(k), n = DB.alarms.filter(a => alarmLive(a) && alarmOnDay(a, k)).length; return `<button data-day="${k}" class="${i === 0 ? 'tdy' : ''} ${h || d.getDay() % 6 === 0 ? 'we' : ''}"><small>${i === 0 ? '今天' : '週' + MWD[d.getDay()]}</small><b>${d.getDate()}</b>${shChip(t)}<em>${h ? esc(h.slice(0, 3)) : n ? '⏰' + n : ''}</em></button>`; }).join('')}</div>
     <div class="sleepC card ${sl.on ? 'on' : ''}"><span class="slI">${sl.on ? '🌙' : '☀️'}</span><div class="grow"><b>睡眠模式 ${sl.on ? '開啟中' : '關閉'}</b><small>${esc(Sleep.desc())}</small></div><button class="btn sm" data-a="slSet">設定</button><button class="sw2 big ${sl.on ? 'on' : ''}" data-a="sleep" role="switch" aria-checked="${sl.on}"></button></div>
     ${DB.acats.map(c => { const L = DB.alarms.filter(a => a.cat === c.id).sort((x, y) => x.time.localeCompare(y.time)); const onN = L.filter(a => a.on).length, fold = AV.fold[c.id];
@@ -46,11 +50,23 @@ function renderAlarm() { const box = $('#alarmBody'); if (!box || !DB.sh) return
         <div class="alList">${L.map(a => { const nx2 = alarmLive(a) && alarmNext(a)[0]; return `<div class="alR card ${a.on ? '' : 'off'}" data-id="${a.id}"><button class="alMain" data-a="edit"><span class="alT">${a.time}</span><span class="alInfo"><b>${esc(a.label || c.name)}</b><small>${esc(ruleTxt(a))}</small><small class="muted">${nx2 ? '⏰ ' + whenTxt(nx2) : c.on === false ? '分類已關閉' : a.on ? '近期不會響' : '已關閉'}${a.sound && a.sound.k !== 'def' ? '・🎵 ' + esc(sndName(a.sound)) : ''}</small></span></button><button class="sw2 ${a.on ? 'on' : ''}" data-a="sw" role="switch" aria-checked="${a.on}"></button></div>`; }).join('')}
           <button class="alAdd" data-a="add">＋ 在「${esc(c.name)}」新增鬧鐘</button></div></div>`; }).join('')}`;
 }
+/* ---------- 快速開關：鬧鐘頁上方四格，自訂要放哪四個分類，點一下整組開／關 ---------- */
+const qCats = () => { let L = (S.qcats || []).slice(0, 4); if (!S.qcats) L = DB.acats.slice(0, 4).map(c => c.id); while (L.length < 4) L.push(''); return L.map(id => DB.acats.find(c => c.id === id) || null); };
+function qgHtml() { return `<div class="qGrp card"><div class="qgH"><b>⚡ 群組快速開關</b><button class="lnk" data-a="qgSet">自訂</button></div><div class="qgG">${qCats().map((c, i) => c ? `<button class="qgB ${c.on === false ? 'off' : 'on'}" data-a="qg" data-c="${c.id}" style="--c:${c.color}"><span class="qgI">${esc(c.icon)}</span><b>${esc(c.name)}</b><small>${c.on === false ? '已關閉' : '開啟中'}</small></button>` : `<button class="qgB empty" data-a="qgSet"><span class="qgI">＋</span><b>選擇</b><small>第 ${i + 1} 格</small></button>`).join('')}</div></div>`; }
+function qgSet() { return new Promise(res => { const L = qCats().map(c => c ? c.id : ''); let slot = 0; const sh = sheet({title: '⚡ 自訂快速開關', full: true, foot: '<button class="btn pri block" data-a="ok">完成</button>', onClose() { S.qcats = L; saveS(); dataChanged(); renderAlarm(); res(); }});
+  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">先點上面的格子，再點下面的分類放進去。手機下拉的控制中心「鬧鐘群組 1～4」也會跟這裡一樣。</div>
+    <div class="qgG" style="margin-bottom:1rem">${L.map((id, i) => { const c = DB.acats.find(x => x.id === id); return `<button class="qgB ${slot === i ? 'sel' : ''} ${c ? 'on' : 'empty'}" data-slot="${i}" style="--c:${c ? c.color : 'var(--border)'}"><span class="qgI">${c ? esc(c.icon) : '＋'}</span><b>${c ? esc(c.name) : '空的'}</b><small>第 ${i + 1} 格</small></button>`; }).join('')}</div>
+    <div class="h3">放進第 ${slot + 1} 格</div><div class="spk c2">${DB.acats.map(c => `<button data-cat="${c.id}" class="${L[slot] === c.id ? 'on' : ''}"><span>${esc(c.icon)} ${esc(c.name)}</span></button>`).join('')}<button data-cat=""><span>✕ 清空這格</span></button></div>`; };
+  draw(); sh.body.onclick = e => { const b = e.target.closest('[data-slot],[data-cat]'); if (!b) return; buzz(10);
+    if (b.dataset.slot != null) slot = +b.dataset.slot; else { const id = b.dataset.cat, j = L.indexOf(id); if (id && j >= 0 && j !== slot) L[j] = L[slot]; L[slot] = id; slot = Math.min(3, slot + 1); } draw(); };
+  sh.foot.onclick = () => sh.close(); }); }
 function initAlarm() {
   const box = $('#alarmBody');
   box.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-day]'); if (!t) return; buzz(10);
     if (t.dataset.day) { await dayShiftSheet(t.dataset.day); renderAlarm(); return; }
     const a = t.dataset.a, sec = t.closest('.alSec'), cat = sec && DB.acats.find(c => c.id === sec.dataset.c), row = t.closest('.alR'), al = row && DB.alarms.find(x => x.id === row.dataset.id);
+    if (a === 'qg') { const c = DB.acats.find(x => x.id === t.dataset.c); if (c) { c.on = c.on === false; saveAlarms(); buzz(c.on ? 25 : 15); toast(`${c.icon} ${c.name}：${c.on ? '已開啟' : '已關閉（各鬧鐘的開關會保留）'}`); renderAlarm(); } return; }
+    if (a === 'qgSet') { await qgSet(); return; }
     if (a === 'shift') openShift(); else if (a === 'sleep') await Sleep.toggle(); else if (a === 'slSet') await Sleep.settings();
     else if (a === 'fold') { AV.fold[cat.id] = !AV.fold[cat.id]; sec.classList.toggle('fold'); return; }
     else if (a === 'catSw') { cat.on = cat.on === false; saveAlarms(); buzz(cat.on ? 25 : 15); toast(`${cat.icon} ${cat.name}：${cat.on ? '整個分類已開啟' : '整個分類已關閉（各鬧鐘的開關會保留）'}`); }
@@ -64,8 +80,11 @@ function initAlarm() {
 }
 
 /* ---------- 編輯鬧鐘 ---------- */
-function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.parse(JSON.stringify(src)); let saved = false;
-  const sh = sheet({title: isNew ? '新增鬧鐘' : '編輯鬧鐘', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="test">🔔 試響</button>'}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { res(saved); }});
+function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.parse(JSON.stringify(src)); let saved = false; const orig = JSON.stringify(src);
+  /* 沒按「儲存」就關掉：有改過（例如剛選好鈴聲）就問要不要存，避免設定不見 */
+  const sh = sheet({title: isNew ? '新增鬧鐘' : '編輯鬧鐘', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="test">🔔 試響</button>'}<button class="btn pri" data-a="ok">儲存</button>`, async onClose() {
+    if (!saved && !isNew && JSON.stringify(a) !== orig && await ask('這個鬧鐘有改過（例如鈴聲）但還沒儲存，要儲存嗎？', '儲存', false, '不要')) { a.t = Date.now(); const i = DB.alarms.findIndex(x => x.id === a.id); if (i >= 0) { DB.alarms[i] = a; saveAlarms(); saved = true; renderAlarm(); toast('✅ 已儲存'); } }
+    res(saved); }});
   const seg = (k, L, cur) => `<div class="seg wrapSeg" style="--c:${L.length <= 4 ? L.length : L.length % 3 ? (L.length % 2 ? L.length : L.length / 2) : 3}" data-seg="${k}">${L.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const draw = () => { const r = a.rule, nx = alarmNext(a, Date.now(), 6, 120);
     sh.body.innerHTML = `<button class="alBig" data-a="time"><b>${a.time}</b><small>${+a.time.slice(0, 2) < 12 ? '上午' : '下午'}・點一下改時間</small></button>
@@ -76,11 +95,12 @@ function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.pars
       ${r.type === 'week' ? `<div class="wkG" style="margin-top:.5rem">${MWD.map((w, i) => `<button class="${r.days.includes(i) ? 'on' : ''}" data-wd="${i}">${w}</button>`).join('')}</div>` : ''}
       ${r.type === 'once' ? `<button class="tpBtn wide" data-a="date" style="margin-top:.5rem"><small>日期</small><b>${dayLabel(r.date)}</b></button>` : ''}
       ${r.type === 'dates' ? `<button class="tpBtn wide" data-a="dates" style="margin-top:.5rem"><small>指定的日子</small><b>${(r.dates || []).length ? r.dates.slice().sort().map(k => k.slice(5).replace('-', '/')).slice(0, 8).join('、') + (r.dates.length > 8 ? '…' : '') : '點這裡在月曆上選'}</b></button>` : ''}
+      ${['once', 'dates'].includes(r.type) ? '' : `<div class="setR card col" style="margin-top:.7rem"><div class="t"><b>看明天的班</b><small>例如就寢鬧鐘：明天要上班才叫你睡覺（依「我的班表」）</small></div>${seg('tmr', [['', '不限'], ['work', '明天上班才響'], ['off', '明天休假才響']], r.tmr || '')}</div>`}
       ${['once', 'dates'].includes(r.type) ? '' : `<div class="setR card col" style="margin-top:.7rem"><div class="t"><b>遇到國定假日</b><small>依政府行事曆（含補假）</small></div>${seg('hol', HOLS, r.hol || 'any')}</div>`}
       ${['work', 'off', 'shift'].includes(r.type) ? `<div class="setR card"><div class="t"><b>在班別的前一天響</b><small>例如夜班前一晚提醒、提早準備</small></div><button class="sw2 ${r.prev ? 'on' : ''}" data-a="prev"></button></div>` : ''}
       <div class="nxBox card"><b>接下來會響</b>${nx.length ? nx.map(t => `<span>${whenTxt(t)}${(() => { const d = new Date(t); if (r.prev) d.setDate(d.getDate() + 1); const s = shiftOf(ymd(d)); return s ? ' ' + shChip(s) : ''; })()}</span>`).join('') : '<span class="muted">未來 120 天都不會響，請檢查條件</span>'}</div>
       <div class="h3">鈴聲與響法</div>
-      <button class="setR card" data-a="snd" style="width:100%;text-align:left"><span class="gRi">🎵</span><div class="t"><b>${esc(sndName(a.sound))}</b><small>系統鈴聲、自己的音樂、文字轉語音（AI 聲音）</small></div><span class="chev">›</span></button>
+      <button class="setR card" data-a="snd" style="width:100%;text-align:left"><span class="gRi">🎵</span><div class="t"><b>${esc(a.sound && a.sound.k !== 'def' ? sndName(a.sound) : '預設鈴聲（' + sndName(S.defSound) + '）')}</b><small>${a.sound && a.sound.k !== 'def' ? '這個鬧鐘專用，不會影響其他鬧鐘' : '跟著「設定 → 預設鈴聲」，可以點這裡換成專用的'}</small></div><span class="chev">›</span></button>
       <div class="setR card"><div class="t"><b>震動</b></div><button class="sw2 ${a.vib !== false ? 'on' : ''}" data-a="vib"></button></div>
       <div class="setR card"><div class="t"><b>音量漸強</b><small>從小聲慢慢變大</small></div><button class="sw2 ${(a.ramp == null ? S.ramp : a.ramp) ? 'on' : ''}" data-a="ramp"></button></div>
       <div class="setR card col"><div class="t"><b>小睡間隔</b></div>${seg('snooze', SNOOZES.map(v => [v, v + ' 分']), a.snooze || S.snoozeMin)}</div>
@@ -94,11 +114,11 @@ function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.pars
     if (d.cat) a.cat = d.cat; else if (d.rule) { r.type = d.rule; if (d.rule === 'shift' && !(r.shifts || []).length) r.shifts = [workCode()]; }
     else if (d.sf) { const L = r.shifts = r.shifts || []; L.includes(d.sf) ? L.splice(L.indexOf(d.sf), 1) : L.push(d.sf); }
     else if (d.wd) { const i = +d.wd; r.days.includes(i) ? r.days.splice(r.days.indexOf(i), 1) : r.days.push(i); r.days.sort(); }
-    else if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg, v = d.v; if (k === 'hol') r.hol = v; else a[k] = +v; }
+    else if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg, v = d.v; if (k === 'hol') r.hol = v; else if (k === 'tmr') r.tmr = v; else a[k] = +v; }
     else if (d.a === 'time') { const v = await timePick(a.time); if (v) a.time = v; }
     else if (d.a === 'date') { const k = await datePick(r.date); if (k) r.date = k; } else if (d.a === 'dates') { const L = await multiDatePick(r.dates || []); if (L) r.dates = L; }
     else if (d.a === 'prev') r.prev = !r.prev; else if (d.a === 'vib') a.vib = a.vib === false; else if (d.a === 'ramp') a.ramp = !(a.ramp == null ? S.ramp : a.ramp); else if (d.a === 'slOff') a.sleepOff = a.sleepOff === false;
-    else if (d.a === 'snd') { const s = await soundSheet(a.sound, a.label || '起床囉'); if (s !== undefined) a.sound = s; }
+    else if (d.a === 'snd') { const s = await soundSheet(a.sound, (a.sound && a.sound.text) || a.label || '起床囉'); if (s !== undefined) a.sound = s; }
     else if (d.a === 'skip') { const n = alarmNext(a)[0]; if (n) { const dd = new Date(n); if (r.prev) dd.setDate(dd.getDate() + 1); a.skip = a.skip || {}; a.skip[ymd(dd)] = 1; toast('⏭ 已略過 ' + whenTxt(n)); } }
     else if (d.a === 'unskip') a.skip = {};
     draw(); });
@@ -146,9 +166,24 @@ function emojiPick(cur) { return new Promise(res => { let v = null; const sh = s
    （Android 不開放第三方 App 切換數位健康的「就寢模式」，所以用系統的勿擾模式＋鬧鐘例外來做）
    ============================================================ */
 /* 黑白畫面目前用哪種方式（App 回報）：系統就寢模式才會變黑白 */
-function grayNote() { if (!IS_APP) return '安裝 App 後可用'; let i = {}; try { i = JSON.parse(NB.sleepInfo ? NB.sleepInfo() : '{}'); } catch (e) {}
-  if (!i.sdk) return 'Android 15 以上直接支援'; if (i.sdk < 35) return '需要 Android 15 以上（這支是舊版）';
-  return i.last === 'dnd' ? '⚠️ 上次沒成功切成黑白，請確認已給「勿擾權限」' : i.last === 'zen' ? '✅ 已使用系統就寢模式' : 'Android 15 以上直接支援'; }
+function sleepInfo() { try { return JSON.parse(IS_APP && NB.sleepInfo ? NB.sleepInfo() : '{}'); } catch (e) { return {}; } }
+function grayNote() { if (!IS_APP) return '安裝 App 後可用'; const i = sleepInfo();
+  if (i.secure) return '✅ 已授權，開啟時直接切成灰階'; if (i.sdk && i.sdk < 35) return '需要 Android 15 以上，或做一次授權';
+  return /oppo|realme|oneplus|xiaomi|redmi|vivo|huawei|honor|samsung/i.test(i.brand || '') ? '⚠️ ' + (i.brand || '這支手機') + ' 可能不會照做，點「沒變黑白？」' : '用系統就寢模式切黑白'; }
+/* 黑白沒反應：兩種解法 */
+function grayHelp() { return new Promise(res => { const i = sleepInfo(), cmd = `adb shell pm grant ${i.pkg || 'com.ian.shiftplan'} android.permission.WRITE_SECURE_SETTINGS`;
+  const sh = sheet({title: '🌗 睡眠模式沒變黑白？', full: true, onClose() { res(); }});
+  sh.body.innerHTML = `<div class="callout">${i.brand ? esc(i.brand) + ' ' : '有些'}手機的系統只讓自己的「數位健康 → 就寢模式」切黑白，其他 App 開的就寢模式不一定會照做（勿擾仍然有效）。</div>
+    <div class="h3">方法一：一次授權，之後全自動（推薦）</div>
+    <ol class="tutL"><li><b>打開開發人員選項</b><span>設定 → 關於手機 → 版本資訊，連點「版本號」7 次</span></li>
+      <li><b>開啟 USB 偵錯</b><span>設定 → 其他設定 → 開發人員選項 → USB 偵錯。OPPO 請一併開啟「<b>停用權限監控</b>」</span></li>
+      <li><b>用電腦執行一次</b><span>手機接電腦，在命令列貼上下面這行（電腦需安裝 Android platform-tools）</span><div class="keyBox" style="margin-top:.4rem"><input readonly value="${esc(cmd)}"><button class="btn sm" data-a="copy">複製</button></div></li>
+      <li><b>完成</b><span>回到這裡，「黑白畫面」會顯示「已授權」。之後睡眠模式開／關都會自動切換灰階，重開機也有效</span></li></ol>
+    <div class="h3" style="margin-top:1rem">方法二：直接用手機內建的就寢模式</div>
+    <div class="small muted" style="margin-bottom:.5rem">本 App 的睡眠模式照樣負責勿擾、調暗和鬧鐘；黑白交給手機內建的就寢模式（可以設成每天固定時間自動開關）。</div>
+    <button class="btn block" data-a="bed">🛏️ 打開手機的就寢模式</button>
+    ${i.err ? `<div class="small muted" style="margin-top:.8rem">技術訊息：${esc(i.err)}</div>` : ''}`;
+  sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'copy') { if (IS_APP && NB.copy) NB.copy(cmd); else navigator.clipboard && navigator.clipboard.writeText(cmd); toast('已複製'); } else if (IS_APP && NB.openBedtime) NB.openBedtime(); else toast('請在 App 裡使用'); }; }); }
 const Sleep = {
   state() { let on = !!S.sleepOn; try { if (IS_APP && NB.dndState) on = NB.dndState(); } catch (e) {} return {on}; },
   offAt() { /* 預計關閉時間 */ if (S.sleepOffAt) { const [h, m] = S.sleepOffAt.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d < Date.now()) d.setDate(d.getDate() + 1); return {t: d.getTime(), how: '指定時間'}; }
@@ -162,10 +197,11 @@ const Sleep = {
     const draw = () => { sh.body.innerHTML = `<div class="setR card"><div class="t"><b>第一個鬧鐘響時關閉</b><small>早上被叫醒就恢復通知</small></div><button class="sw2 ${S.sleepOffFirst !== false ? 'on' : ''}" data-a="first"></button></div>
       <div class="setR card"><div class="t"><b>指定時間關閉</b><small>${S.sleepOffAt ? '每天 ' + S.sleepOffAt + '（比第一個鬧鐘優先）' : '不指定'}</small></div><button class="btn sm" data-a="at">${S.sleepOffAt || '設定'}</button></div>
       <div class="setR card"><div class="t"><b>每天自動開啟</b><small>${S.sleepOnAt ? '每天 ' + S.sleepOnAt + ' 自動進入睡眠模式' : '不自動開啟'}</small></div><button class="btn sm" data-a="on">${S.sleepOnAt || '設定'}</button></div>
-      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${grayNote()}</small></div><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
+      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${grayNote()}</small></div><button class="btn sm" data-a="grayHelp">沒變黑白？</button><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
       <div class="setR card"><div class="t"><b>調暗螢幕亮度</b><small>開啟時調到 ${S.sleepDimLv || 10}%，關閉時恢復</small></div><button class="btn sm" data-a="dimLv">${S.sleepDimLv || 10}%</button><button class="sw2 ${S.sleepDim !== false ? 'on' : ''}" data-a="dim"></button></div>
-      <div class="callout">睡眠模式會開啟手機的「勿擾」：來電、訊息靜音，但本 App 的鬧鐘一定會響。在 Android 15 以上，會建立系統的「就寢」模式（勿擾＋黑白畫面＋桌布變暗）；舊版本用勿擾模式代替。也可以把「睡眠模式」按鈕加到下拉的快速設定裡。</div>`; };
+      <div class="callout">睡眠模式會開啟手機的「勿擾」：來電、訊息靜音，但本 App 的鬧鐘一定會響。在 Android 15 以上會建立系統的「就寢」模式（勿擾＋黑白＋桌布變暗）；OPPO 等手機若沒變黑白，按「沒變黑白？」做一次授權。也可以把「睡眠模式」按鈕加到下拉的快速設定裡。</div>`; };
     draw(); sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a;
+      if (a === 'grayHelp') { await grayHelp(); draw(); return; }
       if (a === 'first') S.sleepOffFirst = S.sleepOffFirst === false; else if (a === 'gray') S.sleepGray = S.sleepGray === false; else if (a === 'dim') { S.sleepDim = S.sleepDim === false; if (S.sleepDim && IS_APP) { const p = permState(); if (p && !p.write) { saveS(); if (await ask('調暗亮度需要「修改系統設定」權限，要前往開啟嗎？', '前往設定')) NB.permAsk('write'); } } } else if (a === 'dimLv') { const v = parseInt(await askText('睡眠時的螢幕亮度（1～60%）', String(S.sleepDimLv || 10))); if (v > 0) S.sleepDimLv = Math.min(60, v); } else if (a === 'at' || a === 'on') { const k = a === 'at' ? 'sleepOffAt' : 'sleepOnAt', v = await timePick(S[k]); if (v != null) S[k] = v; }
       saveS(); draw(); }; }); }
 };
@@ -192,7 +228,7 @@ function soundSheet(cur, defText) { return new Promise(res => { let out; const s
     sh.body.innerHTML = `<div class="sndNow card"><span>目前</span><b>${esc(sndName(cur))}</b><button class="btn sm" data-a="play">▶ 試聽</button><button class="btn sm" data-a="stop">■</button></div>
       <div class="sndG"><button class="card" data-a="def"><i>🔔</i><b>預設鬧鐘鈴聲</b><small>手機設定的鬧鐘聲</small></button><button class="card" data-a="sys"><i>📱</i><b>手機鈴聲</b><small>從系統鈴聲清單挑</small></button>
         <button class="card" data-a="file"><i>🎶</i><b>上傳音樂</b><small>MP3、M4A、WAV…</small></button><button class="card" data-a="tts"><i>🗣️</i><b>文字轉語音</b><small>打字變成叫醒的聲音，可選 AI 卡通聲</small></button></div>
-      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.name)}</b>${s.text ? `<small class="muted" style="display:block">「${esc(s.text.slice(0, 30))}」</small>` : ''}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
+      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.name)}</b>${s.text ? `<small class="muted" style="display:block">「${esc(s.text.slice(0, 30))}」</small>` : ''}${(u => u.length ? `<small style="display:block;color:var(--accent)">用在：${esc(u.join('、'))}</small>` : '')(DB.alarms.filter(x => x.sound && x.sound.f === s.f).map(x => x.time + ' ' + (x.label || '')).slice(0, 4))}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
   draw();
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(10); const d = b.dataset, L = S.sounds || [];
     if (d.a === 'play') sndPlay(cur); else if (d.a === 'stop') sndStop(); else if (d.a === 'def') fin({k: 'def'});
@@ -206,7 +242,7 @@ function soundSheet(cur, defText) { return new Promise(res => { let out; const s
 const AI_VOICES = [['Puck', '活潑男聲'], ['Kore', '堅定女聲'], ['Leda', '年輕女聲'], ['Zephyr', '明亮女聲'], ['Fenrir', '興奮男聲'], ['Aoede', '輕快女聲'], ['Charon', '沉穩男聲'], ['Orus', '低沉男聲'], ['Achird', '友善男聲'], ['Laomedeia', '開朗女聲']];
 const AI_STYLES = [['kid', '😜 調皮小男孩', '用五歲調皮小男孩的聲音，語尾拉長、帶點耍賴和搞笑，像卡通裡的小屁孩'], ['gentle', '🌸 溫柔叫醒', '用溫柔、輕聲、像早安問候的語氣'], ['coach', '📣 熱血教官', '用大聲、充滿幹勁的軍中教官語氣'], ['news', '🎙️ 新聞主播', '用字正腔圓的新聞主播語氣'], ['grandma', '👵 慈祥阿嬤', '用慢慢的、慈祥的老奶奶語氣，帶點台灣口音'], ['robot', '🤖 機器人', '用平板、一字一頓的機器人語氣']];
 const DEV_PRESETS = [['一般', 1, 1], ['小朋友', 1.8, 1.15], ['卡通快嘴', 1.6, 1.45], ['低沉', .65, .9], ['慢慢說', 1, .7]];
-function ttsSheet(defText) { return new Promise(res => { let out = null, made = null; const o = Object.assign({text: defText || '起床囉！再不起來要遲到了喔～', eng: S.aikey ? 'ai' : 'dev', voice: 'Puck', style: 'kid', custom: '', pitch: 1.8, rate: 1.15, dv: ''}, S.ttsLast || {});
+function ttsSheet(defText) { return new Promise(res => { let out = null, made = null; const o = Object.assign({eng: S.aikey ? 'ai' : 'dev', voice: 'Puck', style: 'kid', custom: '', pitch: 1.8, rate: 1.15, dv: ''}, S.ttsLast || {}, {text: defText || '起床囉！再不起來要遲到了喔～'});   /* 聲音風格沿用上次，要說的話用這個鬧鐘自己的 */
   const sh = sheet({title: '🗣️ 文字轉語音', full: true, foot: '<button class="btn" data-a="make">🎧 產生並試聽</button><button class="btn pri" data-a="use">使用這個聲音</button>', onClose() { sndStop(); res(out); }});
   let voices = []; try { if (IS_APP && NB.ttsVoices) voices = JSON.parse(NB.ttsVoices() || '[]'); } catch (e) {}
   const draw = () => { sh.body.innerHTML = `<div class="field"><label>要說的話</label><textarea id="ttT" rows="3">${esc(o.text)}</textarea></div>
