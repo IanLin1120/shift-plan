@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1100,height:520},deviceScaleFactor:2});
+const names=JSON.parse(process.argv[2]);
+const items=[1,2,3,4,5].map(i=>{const s=fs.readFileSync(__dirname+'/icons/i'+i+'.svg','utf8');return `<div class="it"><div class="ic sq">${s}</div><div class="ic ci">${s}</div><b>${i}. ${names[i-1][0]}</b><small>${names[i-1][1]}</small></div>`}).join('');
+await p.setContent(`<style>body{margin:0;background:#efe5d3;font-family:"Noto Sans CJK TC","Noto Sans TC",sans-serif;color:#3a2e22}h1{font-size:26px;margin:22px 30px 6px}p{margin:0 30px 14px;color:#7d6c57}.g{display:flex;gap:18px;padding:0 24px}.it{flex:1;background:#fbf6ea;border-radius:10px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(80,55,30,.15)}.ic{width:120px;height:120px;overflow:hidden}.ic svg{width:100%;height:100%;display:block}.sq{border-radius:26px}.ci{border-radius:50%;width:84px;height:84px}b{font-size:17px}small{color:#7d6c57;font-size:13px;text-align:center}</style><h1>圖示選項（滿版）</h1><p>上：圓角方形　下：圓形（手機桌面遮罩）</p><div class="g">${items}</div>`);
+await p.screenshot({path:process.argv[3]});await b.close()})();

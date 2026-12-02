@@ -1,0 +1,34 @@
+<body>
+<div id="app">
+  <section class="page on" id="pgAlarm">
+    <div class="pgHead two"><div class="phRow"><h1>鬧鐘</h1><div class="sub" id="alarmSub"></div></div><div class="pgTools four"><button class="btn pri" id="alAdd">＋ 新增</button><button class="btn" id="alNap">😴 小睡</button><button class="btn" id="alShift">🗓️ 班表</button><button class="btn" id="alCats">🗂️ 分類</button></div></div>
+    <div class="pgBody"><div class="pgInner" id="alarmBody"></div></div>
+  </section>
+  <section class="page" id="pgTodo">
+    <div class="pgHead two"><div class="phRow"><h1>代辦</h1><div class="sub" id="todoSub"></div></div><div class="pgTools four"><button class="btn pri" id="tdAdd">＋ 新增</button><button class="btn" id="tdToday">📅 今天</button><button class="btn" id="tdFind">🔍 搜尋</button><button class="btn" id="tdDone">✓ 隱藏</button></div></div>
+    <div class="pgBody"><div class="pgInner" id="todoBody"></div></div>
+  </section>
+  <section class="page" id="pgPlan">
+    <div class="pgHead two"><div class="phRow"><h1>計劃</h1><div class="sub" id="planSub"></div></div><div class="seg six" id="planVw"><button data-v="d">日</button><button data-v="w">週</button><button data-v="m">月</button><button data-v="3">三個月</button><button data-v="6">半年</button><button data-v="12">整年</button></div><div class="pgTools four"><button class="btn pri" id="plAdd">＋ 新增</button><button class="btn" id="plToday">📅 今天</button><button class="btn" id="plCal">📱 日曆</button><button class="btn" id="plFind">🔍 搜尋</button></div></div>
+    <div class="pgBody"><div class="pgInner" id="planBody"></div></div>
+  </section>
+  <section class="page" id="pgProg">
+    <div class="pgHead two"><div class="phRow"><h1>進度</h1><div class="sub" id="progSub"></div></div><div class="pgTools four"><button class="btn pri" id="pjAdd">＋ 專案</button><button class="btn" id="pjCheck">✔ 確認</button><button class="btn" id="pjFocus">⏱ 專注</button><button class="btn" id="pjMore">⋯ 更多</button></div></div>
+    <div class="pgBody"><div class="pgInner" id="progBody"></div></div>
+  </section>
+  <section class="page" id="pgSet">
+    <div class="pgHead"><div class="grow"><h1>設定</h1><div class="sub" id="setSub">班表、鬧鐘、權限、更新</div></div></div>
+    <div class="pgBody"><div class="pgInner" id="setBody"></div></div>
+  </section>
+  <nav id="tabbar">
+    <button data-tab="Alarm" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.8 1.8M5 4.5 3 6.5M19 4.5l2 2"/></svg>鬧鐘</button>
+    <button data-tab="Todo"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 9l1.6 1.6L12.5 7.8M8 15l1.6 1.6 2.9-2.8M14.5 9.5H17M14.5 15.5H17"/></svg>代辦</button>
+    <button data-tab="Plan"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg>計劃</button>
+    <button data-tab="Prog"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7.5 15.5l3.5-4 3 2.5 5-6"/><path d="M16 8h3v3"/></svg>進度</button>
+    <button data-tab="Set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
+  </nav>
+</div>
+<div id="busy"><div class="box"><div class="spin"></div><div id="busyT"></div></div></div>
+<div id="toast"></div>
+<input type="file" id="filePick" class="hide">
+</body>
