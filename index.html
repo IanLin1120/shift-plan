@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '1.2.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '1.3.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2049,6 +2049,35 @@ textarea{font:inherit;resize:vertical}
 .lpPin{display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0}.lpPin b{background:var(--accent);color:#fff;font-size:.72rem;font-weight:800;padding:.18rem .45rem;border-radius:6px;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .lpPin::after{content:'';width:0;height:0;border:6px solid transparent;border-top-color:var(--accent)}
 .shFoot:has([data-a="manual"]){display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem}
+/* 每晚確認：直接輸入今天的量 */
+.recBox{margin-top:.55rem;padding:.6rem .7rem;border-radius:6px;background:var(--surface-2);border:1px solid var(--border-soft)}
+.recBox>label{display:block;font-size:.82rem;font-weight:800;color:var(--text-2);margin-bottom:.4rem}.recBox>label b{color:var(--accent);font-size:1rem}
+.recBox small.recOut{display:block;margin-top:.35rem;font-size:.76rem;color:var(--muted)}
+.rngIn{display:flex;align-items:center;gap:.45rem;font-weight:800}.rngIn input{flex:1;min-width:0;text-align:center;font-size:1.05rem;font-weight:800}
+.stepIn{display:flex;align-items:center;gap:.45rem}.stepIn input{flex:1;min-width:0;text-align:center;font-size:1.1rem;font-weight:800}.stepIn button{flex:none;width:2.8rem;height:2.6rem;border-radius:6px;background:var(--surface-3);border:1px solid var(--border);font-size:1.3rem;font-weight:900;color:var(--accent)}.stepIn span{flex:none;font-weight:800}
+.recBox input[type=range]{width:100%;accent-color:var(--accent);height:1.6rem}
+/* 長文字一律換行或省略，不超出框 */
+.setR>.t{min-width:0;flex:1 1 auto}.setR .t b,.setR .t small{overflow-wrap:anywhere;word-break:break-word}
+.setR:not(.pmR) .t>b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card b,.card small{overflow-wrap:anywhere}.alT{white-space:nowrap;flex:none;overflow-wrap:normal}
+.alFold{overflow:hidden}.alFold b{flex:0 1 auto}.alFold small,.alFold .alCI,.alFold .chev2{flex-shrink:0}
+.chipRow .chip{max-width:100%;min-width:0}.chipRow .chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.pgTM b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.alNext small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdRow .plR{min-width:0}.miniG{grid-template-columns:minmax(0,1fr)}.miniG.n6,.miniG.n12{grid-template-columns:repeat(2,minmax(0,1fr))}.miniG>*{min-width:0}
+.alFold>b{flex:0 1 auto;width:auto;max-width:calc(100% - 7.5rem);display:block}
+.plR{min-width:0}.plR .grow{flex:1 1 0}.plR b,.plR small{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.plT{flex:none}
+/* 鬧鐘頁：群組快速開關（四格） */
+.qGrp{padding:.65rem .7rem .7rem;margin-bottom:.7rem}
+.qgH{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}.qgH b{font-size:.9rem;font-weight:800}.qgH .lnk{font-size:.82rem}
+.qgG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}
+.qgB{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.5rem .25rem .45rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface-3);min-width:0;transition:.15s}
+.qgB .qgI{font-size:1.35rem;line-height:1.2}.qgB b{font-size:.8rem;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qgB small{font-size:.66rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.qgB.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--surface-3))}.qgB.on small{color:var(--c)}
+.qgB.off{opacity:.55;filter:grayscale(.7)}.qgB.off small{color:var(--danger)}
+.qgB.empty{border-style:dashed;color:var(--muted)}.qgB.sel{outline:3px solid var(--accent);outline-offset:1px}
+.tutL li span b{display:inline}
+.pgLg{margin:.35rem 0 .7rem}
 </style>
 </head>
 <body>
@@ -4389,7 +4418,7 @@ var qrcode = function() {
    ============================================================ */
 const LNAMES = ['日日排程', '輪值鬧鐘', '時序手帳', '晨鐘計劃', '班表管家'];
 let APP_NAME = '日日排程';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages） */
 const GH = {repo: 'https://github.com/IanLin1120/shift-plan', pages: 'https://ianlin1120.github.io/shift-plan/'};
@@ -4980,7 +5009,10 @@ const SNOOZES = [3, 5, 10, 15, 20, 30], RINGS = [1, 3, 5, 10, 20, 30];
 function alarmDefault() { const c = DB.acats[0]; return {id: 'a' + uid(), on: true, time: '07:00', label: '', cat: c ? c.id : '', rule: {type: 'work', shifts: [], days: [1, 2, 3, 4, 5], date: ymd(new Date()), dates: [], hol: 'any', prev: false},
   sound: null, vib: true, ramp: null, snooze: null, ring: null, sleepOff: true, skip: {}, t: Date.now()}; }
 /* 這個鬧鐘在 k 這天（班別日）要不要響 */
-function alarmOnDay(a, k) { const r = a.rule || {}; if (a.skip && a.skip[k]) return false; const h = holName(k);
+/* 「明天要上班才響」：看響鈴那天的隔天是不是我的上班日（依我的班表） */
+const addDay = (k, n) => { const d = ymdDate(k); d.setDate(d.getDate() + n); return ymd(d); };
+function tmrOk(a, k) { const c = (a.rule || {}).tmr; if (!c) return true; const tom = (a.rule || {}).prev ? k : addDay(k, 1); return c === 'work' ? isMyWork(tom) : !isMyWork(tom); }
+function alarmOnDay(a, k) { const r = a.rule || {}; if (a.skip && a.skip[k]) return false; if (!tmrOk(a, k)) return false; const h = holName(k);
   if (r.hol === 'skip' && h) return false; if (r.hol === 'only' && !h) return false;
   switch (r.type) { case 'work': return isMyWork(k); case 'off': return !isMyWork(k); case 'shift': { const t = shiftOf(k); return !!t && (r.shifts || []).includes(t.code); }
     case 'week': return (r.days || []).includes(ymdDate(k).getDay()); case 'gwork': return !govOff(k); case 'goff': return govOff(k); case 'daily': return true;
@@ -4996,7 +5028,7 @@ const fmtLeft = ms => { const m = Math.max(0, Math.round(ms / 60000)), d = Math.
 const whenTxt = t => { const d = new Date(t), k = ymd(d), td = ymd(new Date()), tm = new Date(); tm.setDate(tm.getDate() + 1); const lab = k === td ? '今天' : k === ymd(tm) ? '明天' : `${d.getMonth() + 1}/${d.getDate()}(${MWD[d.getDay()]})`; return lab + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function ruleTxt(a) { const r = a.rule, R = RULES.find(x => x[0] === r.type); let s = R ? R[1] : '';
   if (r.type === 'shift') s = (r.shifts || []).map(c => (typeOf(c) || {}).name || c).join('、') || '尚未選班別'; else if (r.type === 'week') s = r.days.length === 7 ? '每天' : '每週' + r.days.map(d => MWD[d]).join(''); else if (r.type === 'once') s = dayLabel(r.date).slice(5); else if (r.type === 'dates') s = (r.dates || []).length + ' 天';
-  if (r.prev) s += '・前一天響'; if (r.hol === 'skip') s += '・國定假日不響'; else if (r.hol === 'only') s += '・只在國定假日'; return s; }
+  if (r.prev) s += '・前一天響'; if (r.tmr === 'work') s += '・明天上班才響'; else if (r.tmr === 'off') s += '・明天休假才響'; if (r.hol === 'skip') s += '・國定假日不響'; else if (r.hol === 'only') s += '・只在國定假日'; return s; }
 const sndName = s => !s || s.k === 'def' ? '預設鈴聲' : s.name || '自訂鈴聲';
 
 /* ---------- 鬧鐘頁 ---------- */
@@ -5006,6 +5038,7 @@ function renderAlarm() { const box = $('#alarmBody'); if (!box || !DB.sh) return
   const week = Array.from({length: 7}, (_, i) => { const d = new Date(now); d.setDate(d.getDate() + i); return ymd(d); });
   const sl = Sleep.state();
   box.innerHTML = `<div class="alNext card ${nx ? '' : 'none'}"><div class="grow"><small>${nx ? '下一個鬧鐘・' + esc(acatOf(nx.a.cat).icon + ' ' + acatOf(nx.a.cat).name) : '沒有排定的鬧鐘'}</small><b>${nx ? whenTxt(nx.t) : '--:--'}</b><span>${nx ? esc(nx.a.label || ruleTxt(nx.a)) + '・還有 ' + fmtLeft(nx.t - Date.now()) : '按「＋ 新增鬧鐘」開始'}</span></div><button class="alSrc" data-a="shift"><small>我的班表</small><b>${esc(srcShort())}</b><span>${Object.keys(DB.sh.roster).length ? '含匯入・' : ''}查看 ›</span></button></div>
+    ${qgHtml()}
     <div class="wkStrip card">${week.map((k, i) => { const t = shiftOf(k), d = ymdDate(k), h = holName(k), n = DB.alarms.filter(a => alarmLive(a) && alarmOnDay(a, k)).length; return `<button data-day="${k}" class="${i === 0 ? 'tdy' : ''} ${h || d.getDay() % 6 === 0 ? 'we' : ''}"><small>${i === 0 ? '今天' : '週' + MWD[d.getDay()]}</small><b>${d.getDate()}</b>${shChip(t)}<em>${h ? esc(h.slice(0, 3)) : n ? '⏰' + n : ''}</em></button>`; }).join('')}</div>
     <div class="sleepC card ${sl.on ? 'on' : ''}"><span class="slI">${sl.on ? '🌙' : '☀️'}</span><div class="grow"><b>睡眠模式 ${sl.on ? '開啟中' : '關閉'}</b><small>${esc(Sleep.desc())}</small></div><button class="btn sm" data-a="slSet">設定</button><button class="sw2 big ${sl.on ? 'on' : ''}" data-a="sleep" role="switch" aria-checked="${sl.on}"></button></div>
     ${DB.acats.map(c => { const L = DB.alarms.filter(a => a.cat === c.id).sort((x, y) => x.time.localeCompare(y.time)); const onN = L.filter(a => a.on).length, fold = AV.fold[c.id];
@@ -5014,11 +5047,23 @@ function renderAlarm() { const box = $('#alarmBody'); if (!box || !DB.sh) return
         <div class="alList">${L.map(a => { const nx2 = alarmLive(a) && alarmNext(a)[0]; return `<div class="alR card ${a.on ? '' : 'off'}" data-id="${a.id}"><button class="alMain" data-a="edit"><span class="alT">${a.time}</span><span class="alInfo"><b>${esc(a.label || c.name)}</b><small>${esc(ruleTxt(a))}</small><small class="muted">${nx2 ? '⏰ ' + whenTxt(nx2) : c.on === false ? '分類已關閉' : a.on ? '近期不會響' : '已關閉'}${a.sound && a.sound.k !== 'def' ? '・🎵 ' + esc(sndName(a.sound)) : ''}</small></span></button><button class="sw2 ${a.on ? 'on' : ''}" data-a="sw" role="switch" aria-checked="${a.on}"></button></div>`; }).join('')}
           <button class="alAdd" data-a="add">＋ 在「${esc(c.name)}」新增鬧鐘</button></div></div>`; }).join('')}`;
 }
+/* ---------- 快速開關：鬧鐘頁上方四格，自訂要放哪四個分類，點一下整組開／關 ---------- */
+const qCats = () => { let L = (S.qcats || []).slice(0, 4); if (!S.qcats) L = DB.acats.slice(0, 4).map(c => c.id); while (L.length < 4) L.push(''); return L.map(id => DB.acats.find(c => c.id === id) || null); };
+function qgHtml() { return `<div class="qGrp card"><div class="qgH"><b>⚡ 群組快速開關</b><button class="lnk" data-a="qgSet">自訂</button></div><div class="qgG">${qCats().map((c, i) => c ? `<button class="qgB ${c.on === false ? 'off' : 'on'}" data-a="qg" data-c="${c.id}" style="--c:${c.color}"><span class="qgI">${esc(c.icon)}</span><b>${esc(c.name)}</b><small>${c.on === false ? '已關閉' : '開啟中'}</small></button>` : `<button class="qgB empty" data-a="qgSet"><span class="qgI">＋</span><b>選擇</b><small>第 ${i + 1} 格</small></button>`).join('')}</div></div>`; }
+function qgSet() { return new Promise(res => { const L = qCats().map(c => c ? c.id : ''); let slot = 0; const sh = sheet({title: '⚡ 自訂快速開關', full: true, foot: '<button class="btn pri block" data-a="ok">完成</button>', onClose() { S.qcats = L; saveS(); dataChanged(); renderAlarm(); res(); }});
+  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">先點上面的格子，再點下面的分類放進去。手機下拉的控制中心「鬧鐘群組 1～4」也會跟這裡一樣。</div>
+    <div class="qgG" style="margin-bottom:1rem">${L.map((id, i) => { const c = DB.acats.find(x => x.id === id); return `<button class="qgB ${slot === i ? 'sel' : ''} ${c ? 'on' : 'empty'}" data-slot="${i}" style="--c:${c ? c.color : 'var(--border)'}"><span class="qgI">${c ? esc(c.icon) : '＋'}</span><b>${c ? esc(c.name) : '空的'}</b><small>第 ${i + 1} 格</small></button>`; }).join('')}</div>
+    <div class="h3">放進第 ${slot + 1} 格</div><div class="spk c2">${DB.acats.map(c => `<button data-cat="${c.id}" class="${L[slot] === c.id ? 'on' : ''}"><span>${esc(c.icon)} ${esc(c.name)}</span></button>`).join('')}<button data-cat=""><span>✕ 清空這格</span></button></div>`; };
+  draw(); sh.body.onclick = e => { const b = e.target.closest('[data-slot],[data-cat]'); if (!b) return; buzz(10);
+    if (b.dataset.slot != null) slot = +b.dataset.slot; else { const id = b.dataset.cat, j = L.indexOf(id); if (id && j >= 0 && j !== slot) L[j] = L[slot]; L[slot] = id; slot = Math.min(3, slot + 1); } draw(); };
+  sh.foot.onclick = () => sh.close(); }); }
 function initAlarm() {
   const box = $('#alarmBody');
   box.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-day]'); if (!t) return; buzz(10);
     if (t.dataset.day) { await dayShiftSheet(t.dataset.day); renderAlarm(); return; }
     const a = t.dataset.a, sec = t.closest('.alSec'), cat = sec && DB.acats.find(c => c.id === sec.dataset.c), row = t.closest('.alR'), al = row && DB.alarms.find(x => x.id === row.dataset.id);
+    if (a === 'qg') { const c = DB.acats.find(x => x.id === t.dataset.c); if (c) { c.on = c.on === false; saveAlarms(); buzz(c.on ? 25 : 15); toast(`${c.icon} ${c.name}：${c.on ? '已開啟' : '已關閉（各鬧鐘的開關會保留）'}`); renderAlarm(); } return; }
+    if (a === 'qgSet') { await qgSet(); return; }
     if (a === 'shift') openShift(); else if (a === 'sleep') await Sleep.toggle(); else if (a === 'slSet') await Sleep.settings();
     else if (a === 'fold') { AV.fold[cat.id] = !AV.fold[cat.id]; sec.classList.toggle('fold'); return; }
     else if (a === 'catSw') { cat.on = cat.on === false; saveAlarms(); buzz(cat.on ? 25 : 15); toast(`${cat.icon} ${cat.name}：${cat.on ? '整個分類已開啟' : '整個分類已關閉（各鬧鐘的開關會保留）'}`); }
@@ -5032,8 +5077,11 @@ function initAlarm() {
 }
 
 /* ---------- 編輯鬧鐘 ---------- */
-function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.parse(JSON.stringify(src)); let saved = false;
-  const sh = sheet({title: isNew ? '新增鬧鐘' : '編輯鬧鐘', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="test">🔔 試響</button>'}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { res(saved); }});
+function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.parse(JSON.stringify(src)); let saved = false; const orig = JSON.stringify(src);
+  /* 沒按「儲存」就關掉：有改過（例如剛選好鈴聲）就問要不要存，避免設定不見 */
+  const sh = sheet({title: isNew ? '新增鬧鐘' : '編輯鬧鐘', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="test">🔔 試響</button>'}<button class="btn pri" data-a="ok">儲存</button>`, async onClose() {
+    if (!saved && !isNew && JSON.stringify(a) !== orig && await ask('這個鬧鐘有改過（例如鈴聲）但還沒儲存，要儲存嗎？', '儲存', false, '不要')) { a.t = Date.now(); const i = DB.alarms.findIndex(x => x.id === a.id); if (i >= 0) { DB.alarms[i] = a; saveAlarms(); saved = true; renderAlarm(); toast('✅ 已儲存'); } }
+    res(saved); }});
   const seg = (k, L, cur) => `<div class="seg wrapSeg" style="--c:${L.length <= 4 ? L.length : L.length % 3 ? (L.length % 2 ? L.length : L.length / 2) : 3}" data-seg="${k}">${L.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const draw = () => { const r = a.rule, nx = alarmNext(a, Date.now(), 6, 120);
     sh.body.innerHTML = `<button class="alBig" data-a="time"><b>${a.time}</b><small>${+a.time.slice(0, 2) < 12 ? '上午' : '下午'}・點一下改時間</small></button>
@@ -5044,11 +5092,12 @@ function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.pars
       ${r.type === 'week' ? `<div class="wkG" style="margin-top:.5rem">${MWD.map((w, i) => `<button class="${r.days.includes(i) ? 'on' : ''}" data-wd="${i}">${w}</button>`).join('')}</div>` : ''}
       ${r.type === 'once' ? `<button class="tpBtn wide" data-a="date" style="margin-top:.5rem"><small>日期</small><b>${dayLabel(r.date)}</b></button>` : ''}
       ${r.type === 'dates' ? `<button class="tpBtn wide" data-a="dates" style="margin-top:.5rem"><small>指定的日子</small><b>${(r.dates || []).length ? r.dates.slice().sort().map(k => k.slice(5).replace('-', '/')).slice(0, 8).join('、') + (r.dates.length > 8 ? '…' : '') : '點這裡在月曆上選'}</b></button>` : ''}
+      ${['once', 'dates'].includes(r.type) ? '' : `<div class="setR card col" style="margin-top:.7rem"><div class="t"><b>看明天的班</b><small>例如就寢鬧鐘：明天要上班才叫你睡覺（依「我的班表」）</small></div>${seg('tmr', [['', '不限'], ['work', '明天上班才響'], ['off', '明天休假才響']], r.tmr || '')}</div>`}
       ${['once', 'dates'].includes(r.type) ? '' : `<div class="setR card col" style="margin-top:.7rem"><div class="t"><b>遇到國定假日</b><small>依政府行事曆（含補假）</small></div>${seg('hol', HOLS, r.hol || 'any')}</div>`}
       ${['work', 'off', 'shift'].includes(r.type) ? `<div class="setR card"><div class="t"><b>在班別的前一天響</b><small>例如夜班前一晚提醒、提早準備</small></div><button class="sw2 ${r.prev ? 'on' : ''}" data-a="prev"></button></div>` : ''}
       <div class="nxBox card"><b>接下來會響</b>${nx.length ? nx.map(t => `<span>${whenTxt(t)}${(() => { const d = new Date(t); if (r.prev) d.setDate(d.getDate() + 1); const s = shiftOf(ymd(d)); return s ? ' ' + shChip(s) : ''; })()}</span>`).join('') : '<span class="muted">未來 120 天都不會響，請檢查條件</span>'}</div>
       <div class="h3">鈴聲與響法</div>
-      <button class="setR card" data-a="snd" style="width:100%;text-align:left"><span class="gRi">🎵</span><div class="t"><b>${esc(sndName(a.sound))}</b><small>系統鈴聲、自己的音樂、文字轉語音（AI 聲音）</small></div><span class="chev">›</span></button>
+      <button class="setR card" data-a="snd" style="width:100%;text-align:left"><span class="gRi">🎵</span><div class="t"><b>${esc(a.sound && a.sound.k !== 'def' ? sndName(a.sound) : '預設鈴聲（' + sndName(S.defSound) + '）')}</b><small>${a.sound && a.sound.k !== 'def' ? '這個鬧鐘專用，不會影響其他鬧鐘' : '跟著「設定 → 預設鈴聲」，可以點這裡換成專用的'}</small></div><span class="chev">›</span></button>
       <div class="setR card"><div class="t"><b>震動</b></div><button class="sw2 ${a.vib !== false ? 'on' : ''}" data-a="vib"></button></div>
       <div class="setR card"><div class="t"><b>音量漸強</b><small>從小聲慢慢變大</small></div><button class="sw2 ${(a.ramp == null ? S.ramp : a.ramp) ? 'on' : ''}" data-a="ramp"></button></div>
       <div class="setR card col"><div class="t"><b>小睡間隔</b></div>${seg('snooze', SNOOZES.map(v => [v, v + ' 分']), a.snooze || S.snoozeMin)}</div>
@@ -5062,11 +5111,11 @@ function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.pars
     if (d.cat) a.cat = d.cat; else if (d.rule) { r.type = d.rule; if (d.rule === 'shift' && !(r.shifts || []).length) r.shifts = [workCode()]; }
     else if (d.sf) { const L = r.shifts = r.shifts || []; L.includes(d.sf) ? L.splice(L.indexOf(d.sf), 1) : L.push(d.sf); }
     else if (d.wd) { const i = +d.wd; r.days.includes(i) ? r.days.splice(r.days.indexOf(i), 1) : r.days.push(i); r.days.sort(); }
-    else if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg, v = d.v; if (k === 'hol') r.hol = v; else a[k] = +v; }
+    else if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg, v = d.v; if (k === 'hol') r.hol = v; else if (k === 'tmr') r.tmr = v; else a[k] = +v; }
     else if (d.a === 'time') { const v = await timePick(a.time); if (v) a.time = v; }
     else if (d.a === 'date') { const k = await datePick(r.date); if (k) r.date = k; } else if (d.a === 'dates') { const L = await multiDatePick(r.dates || []); if (L) r.dates = L; }
     else if (d.a === 'prev') r.prev = !r.prev; else if (d.a === 'vib') a.vib = a.vib === false; else if (d.a === 'ramp') a.ramp = !(a.ramp == null ? S.ramp : a.ramp); else if (d.a === 'slOff') a.sleepOff = a.sleepOff === false;
-    else if (d.a === 'snd') { const s = await soundSheet(a.sound, a.label || '起床囉'); if (s !== undefined) a.sound = s; }
+    else if (d.a === 'snd') { const s = await soundSheet(a.sound, (a.sound && a.sound.text) || a.label || '起床囉'); if (s !== undefined) a.sound = s; }
     else if (d.a === 'skip') { const n = alarmNext(a)[0]; if (n) { const dd = new Date(n); if (r.prev) dd.setDate(dd.getDate() + 1); a.skip = a.skip || {}; a.skip[ymd(dd)] = 1; toast('⏭ 已略過 ' + whenTxt(n)); } }
     else if (d.a === 'unskip') a.skip = {};
     draw(); });
@@ -5114,9 +5163,24 @@ function emojiPick(cur) { return new Promise(res => { let v = null; const sh = s
    （Android 不開放第三方 App 切換數位健康的「就寢模式」，所以用系統的勿擾模式＋鬧鐘例外來做）
    ============================================================ */
 /* 黑白畫面目前用哪種方式（App 回報）：系統就寢模式才會變黑白 */
-function grayNote() { if (!IS_APP) return '安裝 App 後可用'; let i = {}; try { i = JSON.parse(NB.sleepInfo ? NB.sleepInfo() : '{}'); } catch (e) {}
-  if (!i.sdk) return 'Android 15 以上直接支援'; if (i.sdk < 35) return '需要 Android 15 以上（這支是舊版）';
-  return i.last === 'dnd' ? '⚠️ 上次沒成功切成黑白，請確認已給「勿擾權限」' : i.last === 'zen' ? '✅ 已使用系統就寢模式' : 'Android 15 以上直接支援'; }
+function sleepInfo() { try { return JSON.parse(IS_APP && NB.sleepInfo ? NB.sleepInfo() : '{}'); } catch (e) { return {}; } }
+function grayNote() { if (!IS_APP) return '安裝 App 後可用'; const i = sleepInfo();
+  if (i.secure) return '✅ 已授權，開啟時直接切成灰階'; if (i.sdk && i.sdk < 35) return '需要 Android 15 以上，或做一次授權';
+  return /oppo|realme|oneplus|xiaomi|redmi|vivo|huawei|honor|samsung/i.test(i.brand || '') ? '⚠️ ' + (i.brand || '這支手機') + ' 可能不會照做，點「沒變黑白？」' : '用系統就寢模式切黑白'; }
+/* 黑白沒反應：兩種解法 */
+function grayHelp() { return new Promise(res => { const i = sleepInfo(), cmd = `adb shell pm grant ${i.pkg || 'com.ian.shiftplan'} android.permission.WRITE_SECURE_SETTINGS`;
+  const sh = sheet({title: '🌗 睡眠模式沒變黑白？', full: true, onClose() { res(); }});
+  sh.body.innerHTML = `<div class="callout">${i.brand ? esc(i.brand) + ' ' : '有些'}手機的系統只讓自己的「數位健康 → 就寢模式」切黑白，其他 App 開的就寢模式不一定會照做（勿擾仍然有效）。</div>
+    <div class="h3">方法一：一次授權，之後全自動（推薦）</div>
+    <ol class="tutL"><li><b>打開開發人員選項</b><span>設定 → 關於手機 → 版本資訊，連點「版本號」7 次</span></li>
+      <li><b>開啟 USB 偵錯</b><span>設定 → 其他設定 → 開發人員選項 → USB 偵錯。OPPO 請一併開啟「<b>停用權限監控</b>」</span></li>
+      <li><b>用電腦執行一次</b><span>手機接電腦，在命令列貼上下面這行（電腦需安裝 Android platform-tools）</span><div class="keyBox" style="margin-top:.4rem"><input readonly value="${esc(cmd)}"><button class="btn sm" data-a="copy">複製</button></div></li>
+      <li><b>完成</b><span>回到這裡，「黑白畫面」會顯示「已授權」。之後睡眠模式開／關都會自動切換灰階，重開機也有效</span></li></ol>
+    <div class="h3" style="margin-top:1rem">方法二：直接用手機內建的就寢模式</div>
+    <div class="small muted" style="margin-bottom:.5rem">本 App 的睡眠模式照樣負責勿擾、調暗和鬧鐘；黑白交給手機內建的就寢模式（可以設成每天固定時間自動開關）。</div>
+    <button class="btn block" data-a="bed">🛏️ 打開手機的就寢模式</button>
+    ${i.err ? `<div class="small muted" style="margin-top:.8rem">技術訊息：${esc(i.err)}</div>` : ''}`;
+  sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'copy') { if (IS_APP && NB.copy) NB.copy(cmd); else navigator.clipboard && navigator.clipboard.writeText(cmd); toast('已複製'); } else if (IS_APP && NB.openBedtime) NB.openBedtime(); else toast('請在 App 裡使用'); }; }); }
 const Sleep = {
   state() { let on = !!S.sleepOn; try { if (IS_APP && NB.dndState) on = NB.dndState(); } catch (e) {} return {on}; },
   offAt() { /* 預計關閉時間 */ if (S.sleepOffAt) { const [h, m] = S.sleepOffAt.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d < Date.now()) d.setDate(d.getDate() + 1); return {t: d.getTime(), how: '指定時間'}; }
@@ -5130,10 +5194,11 @@ const Sleep = {
     const draw = () => { sh.body.innerHTML = `<div class="setR card"><div class="t"><b>第一個鬧鐘響時關閉</b><small>早上被叫醒就恢復通知</small></div><button class="sw2 ${S.sleepOffFirst !== false ? 'on' : ''}" data-a="first"></button></div>
       <div class="setR card"><div class="t"><b>指定時間關閉</b><small>${S.sleepOffAt ? '每天 ' + S.sleepOffAt + '（比第一個鬧鐘優先）' : '不指定'}</small></div><button class="btn sm" data-a="at">${S.sleepOffAt || '設定'}</button></div>
       <div class="setR card"><div class="t"><b>每天自動開啟</b><small>${S.sleepOnAt ? '每天 ' + S.sleepOnAt + ' 自動進入睡眠模式' : '不自動開啟'}</small></div><button class="btn sm" data-a="on">${S.sleepOnAt || '設定'}</button></div>
-      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${grayNote()}</small></div><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
+      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${grayNote()}</small></div><button class="btn sm" data-a="grayHelp">沒變黑白？</button><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
       <div class="setR card"><div class="t"><b>調暗螢幕亮度</b><small>開啟時調到 ${S.sleepDimLv || 10}%，關閉時恢復</small></div><button class="btn sm" data-a="dimLv">${S.sleepDimLv || 10}%</button><button class="sw2 ${S.sleepDim !== false ? 'on' : ''}" data-a="dim"></button></div>
-      <div class="callout">睡眠模式會開啟手機的「勿擾」：來電、訊息靜音，但本 App 的鬧鐘一定會響。在 Android 15 以上，會建立系統的「就寢」模式（勿擾＋黑白畫面＋桌布變暗）；舊版本用勿擾模式代替。也可以把「睡眠模式」按鈕加到下拉的快速設定裡。</div>`; };
+      <div class="callout">睡眠模式會開啟手機的「勿擾」：來電、訊息靜音，但本 App 的鬧鐘一定會響。在 Android 15 以上會建立系統的「就寢」模式（勿擾＋黑白＋桌布變暗）；OPPO 等手機若沒變黑白，按「沒變黑白？」做一次授權。也可以把「睡眠模式」按鈕加到下拉的快速設定裡。</div>`; };
     draw(); sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a;
+      if (a === 'grayHelp') { await grayHelp(); draw(); return; }
       if (a === 'first') S.sleepOffFirst = S.sleepOffFirst === false; else if (a === 'gray') S.sleepGray = S.sleepGray === false; else if (a === 'dim') { S.sleepDim = S.sleepDim === false; if (S.sleepDim && IS_APP) { const p = permState(); if (p && !p.write) { saveS(); if (await ask('調暗亮度需要「修改系統設定」權限，要前往開啟嗎？', '前往設定')) NB.permAsk('write'); } } } else if (a === 'dimLv') { const v = parseInt(await askText('睡眠時的螢幕亮度（1～60%）', String(S.sleepDimLv || 10))); if (v > 0) S.sleepDimLv = Math.min(60, v); } else if (a === 'at' || a === 'on') { const k = a === 'at' ? 'sleepOffAt' : 'sleepOnAt', v = await timePick(S[k]); if (v != null) S[k] = v; }
       saveS(); draw(); }; }); }
 };
@@ -5160,7 +5225,7 @@ function soundSheet(cur, defText) { return new Promise(res => { let out; const s
     sh.body.innerHTML = `<div class="sndNow card"><span>目前</span><b>${esc(sndName(cur))}</b><button class="btn sm" data-a="play">▶ 試聽</button><button class="btn sm" data-a="stop">■</button></div>
       <div class="sndG"><button class="card" data-a="def"><i>🔔</i><b>預設鬧鐘鈴聲</b><small>手機設定的鬧鐘聲</small></button><button class="card" data-a="sys"><i>📱</i><b>手機鈴聲</b><small>從系統鈴聲清單挑</small></button>
         <button class="card" data-a="file"><i>🎶</i><b>上傳音樂</b><small>MP3、M4A、WAV…</small></button><button class="card" data-a="tts"><i>🗣️</i><b>文字轉語音</b><small>打字變成叫醒的聲音，可選 AI 卡通聲</small></button></div>
-      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.name)}</b>${s.text ? `<small class="muted" style="display:block">「${esc(s.text.slice(0, 30))}」</small>` : ''}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
+      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.name)}</b>${s.text ? `<small class="muted" style="display:block">「${esc(s.text.slice(0, 30))}」</small>` : ''}${(u => u.length ? `<small style="display:block;color:var(--accent)">用在：${esc(u.join('、'))}</small>` : '')(DB.alarms.filter(x => x.sound && x.sound.f === s.f).map(x => x.time + ' ' + (x.label || '')).slice(0, 4))}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
   draw();
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(10); const d = b.dataset, L = S.sounds || [];
     if (d.a === 'play') sndPlay(cur); else if (d.a === 'stop') sndStop(); else if (d.a === 'def') fin({k: 'def'});
@@ -5174,7 +5239,7 @@ function soundSheet(cur, defText) { return new Promise(res => { let out; const s
 const AI_VOICES = [['Puck', '活潑男聲'], ['Kore', '堅定女聲'], ['Leda', '年輕女聲'], ['Zephyr', '明亮女聲'], ['Fenrir', '興奮男聲'], ['Aoede', '輕快女聲'], ['Charon', '沉穩男聲'], ['Orus', '低沉男聲'], ['Achird', '友善男聲'], ['Laomedeia', '開朗女聲']];
 const AI_STYLES = [['kid', '😜 調皮小男孩', '用五歲調皮小男孩的聲音，語尾拉長、帶點耍賴和搞笑，像卡通裡的小屁孩'], ['gentle', '🌸 溫柔叫醒', '用溫柔、輕聲、像早安問候的語氣'], ['coach', '📣 熱血教官', '用大聲、充滿幹勁的軍中教官語氣'], ['news', '🎙️ 新聞主播', '用字正腔圓的新聞主播語氣'], ['grandma', '👵 慈祥阿嬤', '用慢慢的、慈祥的老奶奶語氣，帶點台灣口音'], ['robot', '🤖 機器人', '用平板、一字一頓的機器人語氣']];
 const DEV_PRESETS = [['一般', 1, 1], ['小朋友', 1.8, 1.15], ['卡通快嘴', 1.6, 1.45], ['低沉', .65, .9], ['慢慢說', 1, .7]];
-function ttsSheet(defText) { return new Promise(res => { let out = null, made = null; const o = Object.assign({text: defText || '起床囉！再不起來要遲到了喔～', eng: S.aikey ? 'ai' : 'dev', voice: 'Puck', style: 'kid', custom: '', pitch: 1.8, rate: 1.15, dv: ''}, S.ttsLast || {});
+function ttsSheet(defText) { return new Promise(res => { let out = null, made = null; const o = Object.assign({eng: S.aikey ? 'ai' : 'dev', voice: 'Puck', style: 'kid', custom: '', pitch: 1.8, rate: 1.15, dv: ''}, S.ttsLast || {}, {text: defText || '起床囉！再不起來要遲到了喔～'});   /* 聲音風格沿用上次，要說的話用這個鬧鐘自己的 */
   const sh = sheet({title: '🗣️ 文字轉語音', full: true, foot: '<button class="btn" data-a="make">🎧 產生並試聽</button><button class="btn pri" data-a="use">使用這個聲音</button>', onClose() { sndStop(); res(out); }});
   let voices = []; try { if (IS_APP && NB.ttsVoices) voices = JSON.parse(NB.ttsVoices() || '[]'); } catch (e) {}
   const draw = () => { sh.body.innerHTML = `<div class="field"><label>要說的話</label><textarea id="ttT" rows="3">${esc(o.text)}</textarea></div>
@@ -5297,6 +5362,7 @@ function editTodo(src, day) { return new Promise(res => { const isNew = !src; co
     <div class="h3">提醒方式 <small class="muted" style="font-weight:600">可以複選</small></div>
     <div class="modeG ${t.time ? '' : 'dis'}">${MODES.map(([id, ic, n, d]) => { const on = t.modes.includes(id), bl = modeBlocked(t.modes, id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-m="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div>
     <div class="small ${why ? '' : 'muted'}" style="margin:.35rem 0 .2rem;${why ? 'color:var(--danger);font-weight:700' : ''}">${why || (t.time ? '目前：' + modeTxt(t.modes) : '先設定提醒時間，才會在那個時間提醒你')}</div>
+    ${t.time && t.modes.length ? '<button class="btn sm" data-a="tst" style="margin:.3rem 0 .2rem">🧪 30 秒後測試這個提醒方式</button>' : ''}
     <div class="field" style="margin-top:.7rem"><label>標題</label><input id="tdTi" value="${esc(t.title)}" placeholder="例如：交月報、買牛奶"></div>
     <div class="seg" data-seg="type"><button data-v="list" class="${t.type === 'list' ? 'on' : ''}">☑️ 條列清單</button><button data-v="text" class="${t.type === 'text' ? 'on' : ''}">📝 直接寫內容</button></div>
     ${t.type === 'list' ? listEditor('it', t.items, '新增一項，按 Enter') : `<textarea id="tdTx" rows="7" placeholder="寫下要做的事…" style="margin-top:.6rem">${esc(t.text)}</textarea>`}
@@ -5308,6 +5374,7 @@ function editTodo(src, day) { return new Promise(res => { const isNew = !src; co
     if (d.m) { if (!t.time) { const v = await timePick(''); if (!v) return; t.time = v; } const r = modeToggle(t.modes, d.m); t.modes = r[0]; why = r[1]; if (why) buzz(30); draw(); return; }
     why = ''; if (b.closest('[data-seg="type"]')) { if (d.v === 'list' && t.type === 'text' && t.text.trim() && !t.items.length) t.items = t.text.split('\n').map(x => x.trim()).filter(Boolean).map(x => ({t: x, done: false}));
       else if (d.v === 'text' && t.type === 'list' && !t.text.trim() && t.items.length) t.text = t.items.map(i => (i.done ? '✓ ' : '・') + i.t).join('\n'); t.type = d.v; }
+    else if (d.a === 'tst') { testRemind(t.modes, 30, todoTitle(t)); return; }
     else if (d.a === 'date') { const k = await datePick(t.date); if (k) t.date = k; } else if (d.a === 'time') { const v = await timePick(t.time); if (v != null) t.time = v; if (!t.time) t.modes = t.modes.length ? t.modes : ['notif']; } else return;
     draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync(); const a = b.dataset.a;
@@ -5382,7 +5449,8 @@ const Cal = {ev: {}, cals: null,
   load(Y, Mo, span) { if (!this.on()) return; const a = new Date(Y, Mo, 1), b = new Date(Y, Mo + (span || 1), 1); const key = ymd(a) + '_' + (span || 1); if (this.ev[key] && Date.now() - this.ev[key].t < 120000) return;
     try { const L = JSON.parse(NB.calEvents(a.getTime(), b.getTime(), (S.calIds || []).join(',')) || '[]'); this.ev[key] = {t: Date.now(), L}; } catch (e) { this.ev[key] = {t: Date.now(), L: []}; } },
   on_(k) { if (!this.on()) return []; const s = ymdDate(k).getTime(), e = s + 864e5, seen = new Set(), out = [];
-    Object.values(this.ev).forEach(o => o.L.forEach(x => { const id = x.id + '_' + x.begin; if (seen.has(id)) return; if (x.begin < e && (x.end > s || (x.end === x.begin && x.begin >= s))) { if (x.allDay && x.end <= s + 1) return; seen.add(id); out.push(x); } })); return out.sort((a, b) => b.allDay - a.allDay || a.begin - b.begin); },
+    const mine = GCal.ids();
+    Object.values(this.ev).forEach(o => o.L.forEach(x => { const id = x.id + '_' + x.begin; if (seen.has(id) || mine.has(+x.id)) return; if (x.begin < e && (x.end > s || (x.end === x.begin && x.begin >= s))) { if (x.allDay && x.end <= s + 1) return; seen.add(id); out.push(x); } })); return out.sort((a, b) => b.allDay - a.allDay || a.begin - b.begin); },
   clear() { this.ev = {}; }
 };
 const evTime = x => x.allDay ? '整天' : new Date(x.begin).toTimeString().slice(0, 5) + '–' + new Date(x.end).toTimeString().slice(0, 5);
@@ -5467,7 +5535,7 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
       ${p.allDay ? '' : `<div class="fld2"><button class="tpBtn" data-a="start"><small>開始</small><b>${p.start || '--:--'}</b></button><button class="tpBtn" data-a="stop"><small>結束</small><b>${p.stop || '--:--'}</b></button></div>`}
       <div class="setR card col"><div class="t"><b>重複</b></div><div class="seg grid3" data-seg="rep">${REPS.map(([v, n]) => `<button data-v="${v}" class="${r.type === v ? 'on' : ''}">${n}</button>`).join('')}</div>${r.type !== 'none' ? `<button class="btn sm" data-a="until" style="margin-top:.5rem">重複到：${r.until ? dayLabel(r.until) : '不限'}</button>` : ''}</div>
       <div class="h3">🔔 提醒</div><div class="chipRow">${REMS.map(([m, n]) => `<button class="chip ${(p.remind || []).includes(m) ? 'on' : ''}" data-rm="${m}">${n}</button>`).join('')}</div>
-      ${(p.remind || []).length ? `<div class="modeG sm">${MODES.map(([id, ic, n, d]) => { const on = (p.rmode || []).includes(id), bl = modeBlocked(p.rmode || [], id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-md="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div><div class="small" style="${why ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${why || '提醒方式：' + modeTxt(p.rmode)}</div>` : ''}
+      ${(p.remind || []).length ? `<div class="modeG sm">${MODES.map(([id, ic, n, d]) => { const on = (p.rmode || []).includes(id), bl = modeBlocked(p.rmode || [], id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-md="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div><div class="small" style="${why ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${why || '提醒方式：' + modeTxt(p.rmode)}</div><button class="btn sm" data-a="tst" style="margin-top:.35rem">🧪 30 秒後測試這個提醒方式</button>` : ''}
       <div class="h3">📍 地點・會議室</div><div class="field"><label>會議室</label><input id="plRm" value="${esc(p.room)}" placeholder="例如：3F 大會議室"></div>
       <div class="field"><label>地點</label><button class="locBtn ${p.loc ? 'has' : ''}" data-a="loc"><span class="gRi">${p.loc ? '📍' : '🗺️'}</span><span class="t"><b>${p.loc ? esc(p.loc) : '選擇地點'}</b><small>${p.loc ? esc(p.addr || (p.lat != null ? '已標在地圖上' : '只有文字（沒有標在地圖上）')) : '用地圖搜尋店名、公司或地址'}</small></span><span class="chev">›</span></button>
       ${p.loc ? `<div class="locActs"><button class="btn sm" data-a="nav">🧭 導航</button><button class="btn sm" data-a="map">🗺️ Google 地圖</button><button class="btn sm" data-a="locX">✕ 清除</button></div>` : ''}</div>
@@ -5486,16 +5554,17 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
     else if (d.a === 'date') { const k = await datePick(p.date); if (k) { p.date = k; if (p.end && p.end < k) p.end = ''; } } else if (d.a === 'end') { const k = await datePick(p.end || p.date); if (k) p.end = k > p.date ? k : ''; }
     else if (d.a === 'allDay') p.allDay = !p.allDay; else if (d.a === 'start' || d.a === 'stop') { const v = await timePick(p[d.a]); if (v != null) p[d.a] = v; }
     else if (d.a === 'until') { const k = await datePick(p.rep.until || p.date); p.rep.until = k && k >= p.date ? k : ''; }
+    else if (d.a === 'tst') { testRemind(p.rmode && p.rmode.length ? p.rmode : ['notif'], 30, p.title || '計劃提醒'); return; }
     else if (d.a === 'map') { openUrl(gmUrl(p)); return; } else if (d.a === 'nav') { openUrl(navUrl(p)); return; }
     else if (d.a === 'loc') { sync(); const r = await locPick(p); if (r === undefined) return; Object.assign(p, r); }
     else if (d.a === 'locX') { Object.assign(p, {loc: '', addr: '', lat: null, lon: null, gid: ''}); }
-    else if (d.a === 'skipOcc') { const o = DB.plans.find(x => x.id === p.id); if (o) { (o.ex = o.ex || {})[occK] = 1; savePlans(); saved = true; sh.close(); toast('已刪除 ' + dayLabel(occK) + ' 這一次'); } return; }
+    else if (d.a === 'skipOcc') { const o = DB.plans.find(x => x.id === p.id); if (o) { (o.ex = o.ex || {})[occK] = 1; GCal.push(o); savePlans(); saved = true; sh.close(); toast('已刪除 ' + dayLabel(occK) + ' 這一次'); } return; }
     else return; draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync();
-    if (b.dataset.a === 'del') { if (!await ask(`刪除「${p.title || '這個計劃'}」${(p.rep || {}).type !== 'none' ? '（包含所有重複）' : ''}？`, '刪除', true)) return; const i = DB.plans.findIndex(x => x.id === p.id), old = DB.plans.splice(i, 1)[0]; savePlans(); saved = true; sh.close(); toastUndo('已刪除計劃', () => { DB.plans.push(old); savePlans(); renderPlan(); }); return; }
+    if (b.dataset.a === 'del') { if (!await ask(`刪除「${p.title || '這個計劃'}」${(p.rep || {}).type !== 'none' ? '（包含所有重複）' : ''}？`, '刪除', true)) return; const i = DB.plans.findIndex(x => x.id === p.id), old = DB.plans.splice(i, 1)[0]; GCal.remove(old); savePlans(); saved = true; sh.close(); toastUndo('已刪除計劃', () => { DB.plans.push(old); GCal.push(old); savePlans(); renderPlan(); }); return; }
     if (b.dataset.a === 'cal') { toPhoneCal(p); return; }
     if (!p.title) { toast('請輸入標題'); return; } if (!p.allDay && p.start && p.stop && p.stop <= p.start && !p.end) { if (!await ask('結束時間比開始早，要當成跨到隔天嗎？', '是，跨到隔天')) return; const x = ymdDate(p.date); x.setDate(x.getDate() + 1); p.end = ymd(x); }
-    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); if ((p.remind || []).length) needNotif(); }); }); }
+    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); GCal.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); if ((p.remind || []).length) needNotif(); }); }); }
 /* 加到手機日曆（App：系統的新增行程畫面；網頁：Google 日曆網頁） */
 function toPhoneCal(p) { const b = p.allDay ? ymdDate(p.date) : new Date(p.date + 'T' + (p.start || '09:00') + ':00'), e = p.allDay ? (() => { const x = ymdDate(p.end || p.date); x.setDate(x.getDate() + 1); return x; })() : new Date((p.end || p.date) + 'T' + (p.stop || p.start || '10:00') + ':00');
   const desc = [p.type === 'list' ? (p.items || []).map(i => '・' + i.t).join('\n') : p.text, p.ntype === 'list' ? (p.nitems || []).map(i => '⚠️ ' + i.t).join('\n') : p.ntext].filter(Boolean).join('\n\n'), loc = [p.room, p.loc].filter(Boolean).join('・');
@@ -5503,15 +5572,45 @@ function toPhoneCal(p) { const b = p.allDay ? ymdDate(p.date) : new Date(p.date 
   const f = d => p.allDay ? ymd(d).replace(/-/g, '') : d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   openUrl(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(p.title)}&dates=${f(b)}/${f(e)}&location=${encodeURIComponent(loc)}&details=${encodeURIComponent(desc)}`); }
 /* 手機日曆設定：開關、選擇要顯示哪些日曆 */
+/* ---------- 計劃同步到 Google 日曆：寫進手機上 Google 帳號的日曆，由 Google 同步到雲端 ---------- */
+const GCal = {
+  on() { return !!(IS_APP && NB.calWrite && S.gcalOn && S.gcalId); },
+  ids() { const s = new Set(); DB.plans.forEach(p => (p.gev || []).forEach(i => s.add(+i))); return s; },
+  ics: (k, hm) => { const d = new Date(k + 'T' + (hm || '00:00') + ':00'); return d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); },
+  utcDay: k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); },
+  items(p) { const r = (p.rep || {}).type || 'none', until = (p.rep || {}).until, all = !!p.allDay || !p.start;
+    const desc = [p.type === 'list' ? (p.items || []).map(i => '・' + i.t).join('\n') : p.text, p.ntype === 'list' ? (p.nitems || []).map(i => '⚠️ ' + i.t).join('\n') : p.ntext, '（由' + APP_NAME + '同步）'].filter(Boolean).join('\n\n');
+    const base = {title: p.title || '（未命名計劃）', desc, loc: [p.room, p.loc].filter(Boolean).join('・'), allDay: all};
+    const one = k => { const e = p.end && p.end > k && r === 'none' ? p.end : k;
+      if (all) return Object.assign({}, base, {begin: this.utcDay(k), end: this.utcDay(e) + 864e5});
+      const b = new Date(k + 'T' + p.start + ':00').getTime(); let en = new Date(e + 'T' + (p.stop || p.start) + ':00').getTime(); if (en <= b) en = b + 3600e3; return Object.assign({}, base, {begin: b, end: en}); };
+    if (r === 'none') return [one(p.date)];
+    if (r === 'work') { const out = [], t0 = ymd(new Date()); for (let i = 0; i < 120; i++) { const d = new Date(); d.setDate(d.getDate() + i); const k = ymd(d); if (k >= p.date && planOn(p, k)) out.push(one(k)); } return out.slice(0, 90); }
+    const f = one(p.date), rr = {daily: 'FREQ=DAILY', wd: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', weekly: 'FREQ=WEEKLY', monthly: 'FREQ=MONTHLY'}[r] + (until ? ';UNTIL=' + (all ? until.replace(/-/g, '') : this.ics(until, '23:59')) : '');
+    const ex = Object.keys(p.ex || {}).map(k => all ? k.replace(/-/g, '') + 'T000000Z' : this.ics(k, p.start)).join(',');
+    return [Object.assign(f, {rrule: rr, dur: all ? 'P1D' : 'P' + Math.round((f.end - f.begin) / 1000) + 'S', exdate: ex})]; },
+  push(p) { if (!this.on() || !p) return; try { const r = JSON.parse(NB.calWrite(JSON.stringify({del: p.gev || [], cal: +S.gcalId, items: this.items(p)}))); p.gev = r.ids || []; if (r.err) toast('⚠️ 同步到 Google 日曆失敗：' + (r.err === 'perm' ? '需要日曆權限' : r.err), 4000); } catch (e) { console.error(e); } },
+  remove(p) { if (IS_APP && NB.calDelete && p && (p.gev || []).length) { NB.calDelete(JSON.stringify(p.gev)); p.gev = []; } },
+  all() { DB.plans.forEach(p => this.push(p)); savePlans(); S.gcalAt = Date.now(); saveS(); },
+  /* 「我的上班日」重複的計劃只寫未來 120 天，每週補寫一次 */
+  refresh() { if (!this.on() || Date.now() - (S.gcalAt || 0) < 7 * 864e5) return; DB.plans.filter(p => (p.rep || {}).type === 'work').forEach(p => this.push(p)); savePlans(); S.gcalAt = Date.now(); saveS(); }
+};
 function calSettings() { if (!IS_APP || !NB.calList) { dialog('📱 連動手機日曆', '安裝 Android App 後，可以直接讀取手機上的日曆（包含同步到手機的 Google 日曆、Outlook…），顯示在「計劃」頁。<br><br>網頁版可以在每個計劃按「加到手機日曆」，送到 Google 日曆。', [['知道了', null]]); return; }
   const st = () => { try { return JSON.parse(NB.permState()).cal; } catch (e) { return false; } };
   const sh = sheet({title: '📱 手機日曆／Google 日曆', full: true, onClose() { Cal.clear(); saveS(); renderPlan(); }});
   const draw = () => { const ok = st(); let L = []; if (ok) { try { L = JSON.parse(NB.calList() || '[]'); } catch (e) {} }
     sh.body.innerHTML = `<div class="setR card"><div class="t"><b>在計劃頁顯示手機日曆</b><small>${ok ? '已允許讀取日曆' : '需要「讀取日曆」權限'}</small></div><button class="sw2 ${S.calSync && ok ? 'on' : ''}" data-a="sw"></button></div>
       ${ok && L.length ? `<div class="h3">要顯示的日曆</div>${L.map(c => `<div class="setR card calR"><span class="pcS sm" style="background:${esc(c.color)}"></span><div class="t"><b>${esc(c.name)}</b><small>${esc(c.acc)}</small></div><button class="sw2 ${!S.calIds || S.calIds.includes(String(c.id)) ? 'on' : ''}" data-cal="${c.id}"></button></div>`).join('')}` : ''}
-      <div class="callout">Google 日曆會透過手機的帳號同步出現在這裡（手機「設定 → 帳號 → Google → 日曆同步」要開啟）。這裡只讀取，不會修改你的日曆；要把計劃放進 Google 日曆，在計劃裡按「📱 加到手機日曆」。</div>`; };
-  draw(); sh.body.onclick = e => { const b = e.target.closest('[data-a],[data-cal]'); if (!b) return; buzz(10);
-    if (b.dataset.a === 'sw') { if (!st()) { NB.permAsk('cal'); S.calSync = true; saveS(); setTimeout(draw, 1500); return; } S.calSync = !S.calSync; }
+      <div class="h3" style="margin-top:1rem">📤 把計劃同步到 Google 日曆</div>
+      <div class="setR card"><div class="t"><b>新增、修改、刪除計劃時自動同步</b><small>${GCal.on() ? '同步到：' + esc(((L.find(c => String(c.id) === String(S.gcalId)) || {}).name) || '') : '選一個 Google 帳號的日曆'}</small></div><button class="sw2 ${GCal.on() ? 'on' : ''}" data-a="gsw"></button></div>
+      ${S.gcalOn && ok ? `<div class="spk c1">${L.filter(c => c.w).sort((a, b) => (b.type === 'com.google') - (a.type === 'com.google')).map(c => `<button data-gcal="${c.id}" class="${String(S.gcalId) === String(c.id) ? 'on' : ''}"><span>${c.type === 'com.google' ? '🟢 ' : ''}${esc(c.name)}${c.acc && c.acc !== c.name ? '・' + esc(c.acc) : ''}</span></button>`).join('')}</div>
+        ${GCal.on() ? '<button class="btn block" data-a="gall" style="margin-bottom:.6rem">🔄 把現有的計劃全部同步一次</button>' : ''}` : ''}
+      <div class="callout">Google 日曆會透過手機的帳號同步（手機「設定 → 帳號 → Google → 日曆同步」要開啟）。同步過去的計劃不會在這裡重複顯示；在 Google 日曆改了不會改回 App，請在 App 裡改。</div>`; };
+  draw(); sh.body.onclick = async e => { const b = e.target.closest('[data-a],[data-cal],[data-gcal]'); if (!b) return; buzz(10);
+    if (b.dataset.a === 'gsw') { const p = permState() || {}; if (!p.calw) { NB.permAsk('cal'); S.gcalOn = true; saveS(); setTimeout(draw, 1500); return; } if (GCal.on() || S.gcalOn) { if (GCal.on() && !await ask('停止同步？已經同步過去的計劃要從 Google 日曆刪掉嗎？', '刪掉', false, '保留')) {} else if (GCal.on()) { DB.plans.forEach(x => GCal.remove(x)); savePlans(); } S.gcalOn = false; } else S.gcalOn = true; }
+    else if (b.dataset.gcal) { S.gcalId = b.dataset.gcal; S.gcalOn = true; saveS(); draw(); if (DB.plans.length && await ask(`要把現有的 ${DB.plans.length} 個計劃都同步到這個日曆嗎？`, '全部同步', false, '之後新增的才同步')) { busy('同步中…'); GCal.all(); busy(false); toast('✅ 已同步'); } }
+    else if (b.dataset.a === 'gall') { busy('同步中…'); GCal.all(); busy(false); toast('✅ 已全部同步'); }
+    else if (b.dataset.a === 'sw') { if (!st()) { NB.permAsk('cal'); S.calSync = true; saveS(); setTimeout(draw, 1500); return; } S.calSync = !S.calSync; }
     else { let L = []; try { L = JSON.parse(NB.calList()).map(c => String(c.id)); } catch (er) {} const cur = new Set(S.calIds || L), id = String(b.dataset.cal); cur.has(id) ? cur.delete(id) : cur.add(id); S.calIds = cur.size === L.length ? null : [...cur]; }
     saveS(); draw(); }; }
 
@@ -5520,7 +5619,18 @@ function calSettings() { if (!IS_APP || !NB.calList) { dialog('📱 連動手機
    ============================================================ */
 const saveProj = debounce(() => { IDB.put('kv', 'projects', DB.projects).catch(saveErr); IDB.put('kv', 'plog', DB.plog).catch(saveErr); dataChanged(); }, 150);
 const SKIPS = [['off', '我的休假日不排'], ['gov', '政府假日不排'], ['we', '週末不排'], ['none', '每天都排']];
-const UNITS = ['頁', '題', '章', '節', '小時', '件', '%', '份', '支', '單元'];
+const UNITS = ['頁', '題', '項', '章', '節', '小時', '件', '%', '份', '支', '單元'];
+const allUnits = () => [...UNITS, ...(S.units || []).filter(u => !UNITS.includes(u))];
+/* 每天怎麼記錄：range＝第幾到第幾（頁數）、count＝直接輸入數量、pct＝拉進度條（目標的幾 %） */
+const REC = [['range', '📄 第幾到第幾'], ['count', '🔢 輸入數量'], ['pct', '🎚️ 拉進度條']];
+const recOf = p => p.rec || (p.unit === '頁' ? 'range' : p.unit === '%' ? 'pct' : 'count');
+const stepOf = p => ['小時', '%'].includes(p.unit) ? .5 : 1;
+function unitPick(cur) { return new Promise(res => { let ok = false; const sh = sheet({title: '單位', onClose() { if (!ok) res(null); }});
+  const draw = () => { sh.body.innerHTML = `<div class="spk c3">${allUnits().map(u => `<button data-u="${esc(u)}" class="${u === cur ? 'on' : ''}"><span>${u === cur ? '✓ ' : ''}${esc(u)}</span></button>`).join('')}<button data-a="add"><span>✏️ 自訂</span></button></div>${(S.units || []).length ? '<div class="small muted">長按自訂的單位可以刪除</div>' : ''}`; };
+  draw(); sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(10);
+    if (b.dataset.u) { ok = true; sh.close(); res(b.dataset.u); return; }
+    const v = ((await askText('自訂單位（例如：張、篇、公里、組）', '')) || '').trim().slice(0, 6); if (!v) return; S.units = [...new Set([...(S.units || []), v])]; saveS(); ok = true; sh.close(); res(v); });
+  sh.body.addEventListener('contextmenu', async e => { const b = e.target.closest('[data-u]'); if (!b || UNITS.includes(b.dataset.u)) return; e.preventDefault(); if (await ask(`刪除自訂單位「${b.dataset.u}」？`, '刪除', true)) { S.units = (S.units || []).filter(u => u !== b.dataset.u); saveS(); draw(); } }); }); }
 const ST = {done: ['✅', '完成', '#4f7a3a'], part: ['🌓', '部分', '#c98a2b'], miss: ['❌', '沒做', '#b8452f']};
 const PSTAT = {done: ['🏁', '已完成', '#4f7a3a'], ahead: ['🚀', '超前', '#3f6185'], ok: ['🟢', '進度正常', '#4f7a3a'], warn: ['🟡', '稍微落後', '#c98a2b'], behind: ['🔴', '落後', '#b8452f'], late: ['⏰', '已逾期', '#b8452f'], wait: ['⏳', '還沒開始', '#7d6c57']};
 const projLive = () => DB.projects.filter(p => !p.arch);
@@ -5533,9 +5643,9 @@ function projPlan(p, from) { const days = projDays(p); from = from || p.start; p
   Object.keys(p.days).forEach(k => { if (k >= from && !fut.includes(k) && !p.days[k].st) delete p.days[k]; });
   const remain = Math.max(0, (+p.total || 0) - doneQ), n = fut.length; if (!n) return; const intU = !['小時', '%'].includes(p.unit) && Number.isInteger(+p.total), base = intU ? Math.floor(remain / n) : remain / n, extra = intU ? Math.round(remain - base * n) : 0; let acc = doneQ;
   fut.forEach((k, i) => { const q = intU ? base + (i < extra ? 1 : 0) : i === n - 1 ? (+p.total || 0) - acc : Math.round(base * 10) / 10; const a = acc, b = acc + q; acc = b; const old = p.days[k] || {};
-    p.days[k] = Object.assign(old, {qty: Math.max(0, Math.round(q * 10) / 10), plan: old.manual ? old.plan : planText(p, a, b)}); }); }
+    p.days[k] = Object.assign(old, {qty: Math.max(0, Math.round(q * 10) / 10), a: Math.round(a * 10) / 10, plan: old.manual ? old.plan : planText(p, a, b)}); }); }
 function planText(p, a, b) { const r = x => Math.round(x * 10) / 10, u = p.unit; if (p.tpl) return p.tpl.replace(/\{a\}/g, r(a)).replace(/\{from\}/g, Math.floor(a) + 1).replace(/\{b\}|\{to\}/g, r(b)).replace(/\{q\}/g, r(b - a)).replace(/\{u\}/g, u);
-  if (['頁', '題', '章', '節', '單元', '支', '份', '件'].includes(u) && Number.isInteger(r(a)) && Number.isInteger(r(b)) && b - a >= 1) return `第 ${r(a) + 1}–${r(b)} ${u}`; return `完成 ${r(b - a)}${u === '%' ? '%' : ' ' + u}（累計 ${r(b)}${u === '%' ? '%' : ''}）`; }
+  if (recOf(p) === 'range' && Number.isInteger(r(a)) && Number.isInteger(r(b)) && b - a >= 1) return `第 ${r(a) + 1}–${r(b)} ${u}`; return `完成 ${r(b - a)}${u === '%' ? '%' : ' ' + u}（累計 ${r(b)}${u === '%' ? '%' : ''}）`; }
 const dayDone = d => !d || !d.st ? 0 : d.st === 'done' ? (d.act != null && d.act !== '' ? +d.act : +d.qty || 0) : d.st === 'part' ? +d.act || 0 : 0;
 function projStat(p) { const today = ymd(new Date()), days = projDays(p), D = p.days || {}; const total = +p.total || 0;
   const done = Object.values(D).reduce((s, d) => s + dayDone(d), 0); const dueDays = days.filter(k => k < today || (k === today && D[k] && D[k].st)); const due = dueDays.reduce((s, k) => s + (+(D[k] || {}).qty || 0), 0);
@@ -5598,41 +5708,61 @@ function editProj(src) { return new Promise(res => { const isNew = !src, t0 = ne
     sh.body.innerHTML = `<div class="fld2"><button class="tyC lg" data-a="icon" style="--c:${planColorP(p)}">${esc(p.icon)}</button><div class="field grow"><label>專案名稱</label><input id="pjN" value="${esc(p.name)}" placeholder="例如：讀完一本小說、寫完企劃書"></div></div>
       <div class="seg" data-seg="kind"><button data-v="study" class="${p.kind === 'study' ? 'on' : ''}">📚 學習</button><button data-v="work" class="${p.kind === 'work' ? 'on' : ''}">💼 工作</button></div>
       <div class="fld2" style="margin-top:.7rem"><button class="tpBtn" data-a="start"><small>開始</small><b>${dayLabel(p.start)}</b></button><button class="tpBtn" data-a="end"><small>截止</small><b>${dayLabel(p.end)}</b></button></div>
-      <div class="fld2"><div class="field"><label>總量</label><input id="pjT" type="number" inputmode="decimal" value="${esc(p.total)}"></div><div class="field"><label>單位</label><select id="pjU">${UNITS.map(u => `<option ${p.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
+      <div class="fld2"><div class="field"><label>總量</label><input id="pjT" type="number" inputmode="decimal" value="${esc(p.total)}"></div><div class="field"><label>單位</label><button class="tpBtn wide" data-a="unit" style="min-height:2.9rem;justify-content:center"><b>${esc(p.unit)} ›</b></button></div></div>
       <div class="setR card col"><div class="t"><b>哪些日子要排進度</b><small>依「我的班表」可以避開休假日</small></div><div class="seg grid2" data-seg="skip">${SKIPS.map(([v, t]) => `<button data-v="${v}" class="${p.skip === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-      <div class="pjPrev card">共 <b>${n}</b> 天，平均每天 <b>${fmtQ(p, per)}</b>${n ? `<small>例如第一天：${esc(planText(p, 0, per))}</small>` : '<small style="color:var(--danger)">期間內沒有可以排的日子</small>'}</div>
-      <div class="field"><label>每天進度的文字（選填）</label><input id="pjTp" value="${esc(p.tpl)}" placeholder="例：讀第 {from}–{to} 頁　　{q}＝當天的量、{u}＝單位"></div>
+      <div class="pjPrev card">共 <b>${n}</b> 天，平均每天 <b>${fmtQ(p, per)}</b>${n ? `<small>例如第一天：${esc(planText(p, 0, !['小時', '%'].includes(p.unit) && Number.isInteger(+p.total) ? Math.ceil(per) : per))}</small>` : '<small style="color:var(--danger)">期間內沒有可以排的日子</small>'}</div>
+      <div class="setR card col"><div class="t"><b>每天怎麼記錄進度</b><small>${{range: `像讀書頁數：填「第 幾–幾 ${esc(p.unit)}」`, count: `直接填今天做了幾 ${esc(p.unit)}`, pct: '拉進度條：今天完成目標的幾 %'}[recOf(p)]}</small></div><div class="seg" data-seg="rec">${REC.map(([v, t]) => `<button data-v="${v}" class="${recOf(p) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
       <div class="setR card"><div class="t"><b>每天確認進度的時間</b><small>${p.checkAt ? '這個專案在 ' + p.checkAt + ' 提醒' : '跟著設定頁（' + (S.progCheck || '21:00') + '）'}</small></div><button class="btn sm" data-a="chk">${p.checkAt || '預設'}</button></div>
       <div class="h3">🚩 里程碑</div>${(p.ms || []).map((m, i) => `<div class="msRow"><span>${m.date.slice(5).replace('-', '/')}</span><b class="grow">${esc(m.name)}</b><button class="ic" data-msd="${i}">✕</button></div>`).join('')}<button class="btn sm" data-a="ms">＋ 加里程碑</button>
       <div class="h3">顏色</div><div class="colG">${SH_COLORS.map(c => `<button class="${planColorP(p) === c ? 'on' : ''}" data-col="${c}" style="--c:${c}"></button>`).join('')}</div>`; };
-  const sync = () => { const g = id => $(id, sh.body); if (g('#pjN')) p.name = g('#pjN').value.trim(); if (g('#pjT')) p.total = parseFloat(g('#pjT').value) || 0; if (g('#pjU')) p.unit = g('#pjU').value; if (g('#pjTp')) p.tpl = g('#pjTp').value.trim(); };
+  const sync = () => { const g = id => $(id, sh.body); if (g('#pjN')) p.name = g('#pjN').value.trim(); if (g('#pjT')) p.total = parseFloat(g('#pjT').value) || 0; };
   draw(); sh.body.addEventListener('change', () => { sync(); draw(); });
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); sync(); const d = b.dataset;
-    if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg; p[k] = d.v; if (k === 'kind' && PICONS.slice(0, 3).includes(p.icon)) p.icon = d.v === 'study' ? '📚' : '💼'; }
+    if (b.closest('.seg')) { const k = b.closest('.seg').dataset.seg; p[k] = d.v; if (k === 'rec') { p.recSet = true; p.tpl = ''; } if (k === 'kind' && PICONS.slice(0, 3).includes(p.icon)) p.icon = d.v === 'study' ? '📚' : '💼'; }
     else if (d.col) p.color = d.col; else if (d.a === 'icon') { const v = await emojiPick(p.icon); if (v) p.icon = v; }
     else if (d.a === 'start' || d.a === 'end') { const k = await datePick(p[d.a]); if (k) { p[d.a] = k; if (p.end < p.start) p[d.a === 'start' ? 'end' : 'start'] = k; } }
     else if (d.a === 'chk') { const v = await timePick(p.checkAt || S.progCheck); if (v != null) p.checkAt = v; }
+    else if (d.a === 'unit') { const u = await unitPick(p.unit); if (u) { p.unit = u; if (!p.recSet) p.rec = ''; } }
     else if (d.a === 'ms') { const k = await datePick(p.end); if (!k) return; const n = ((await askText('里程碑名稱', '', '例如：完成初稿、期中考')) || '').trim(); if (n) (p.ms = p.ms || []).push({id: uid(), date: k, name: n, done: false}); p.ms.sort((a, b) => a.date.localeCompare(b.date)); }
     else if (d.msd != null) p.ms.splice(+d.msd, 1); else return; draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync();
     if (b.dataset.a === 'del') { if (!await ask(`刪除專案「${p.name}」和所有進度紀錄？`, '刪除', true)) return; DB.projects = DB.projects.filter(x => x.id !== p.id); DB.plog = DB.plog.filter(x => x.pid !== p.id); saveProj(); saved = 'del'; sh.close(); return; }
     if (!p.name) { toast('請輸入專案名稱'); return; } if (!(p.total > 0)) { toast('總量要大於 0'); return; } if (!projDays(p).length) { toast('期間內沒有可以排的日子'); return; }
-    const old = src && JSON.stringify([src.start, src.end, src.total, src.skip, src.unit, src.tpl]), chg = !src || old !== JSON.stringify([p.start, p.end, p.total, p.skip, p.unit, p.tpl]);
+    const old = src && JSON.stringify([src.start, src.end, src.total, src.skip, src.unit, src.tpl, recOf(src)]), chg = !src || old !== JSON.stringify([p.start, p.end, p.total, p.skip, p.unit, p.tpl, recOf(p)]);
     if (chg) { if (!isNew && !await ask('期間、總量或排程方式改了，要從今天起重新平均分配剩下的進度嗎？（已確認的日子不變）', '重新分配', false, '只存設定')) { /* 只存設定 */ } else projPlan(p, isNew ? p.start : (ymd(new Date()) > p.start ? ymd(new Date()) : p.start)); }
     const i = DB.projects.findIndex(x => x.id === p.id); if (i >= 0) DB.projects[i] = p; else DB.projects.push(p); saveProj(); saved = true; sh.close(); if (isNew) toast(`✅ 已排好 ${projDays(p).length} 天的進度`); }); }); }
 
 /* ---------- 每晚確認進度 ---------- */
+/* 今天做了多少：頁數＝兩個框（第幾到第幾）、數量＝加減按鈕、進度條＝目標的幾 % */
+const r1 = x => Math.round(x * 10) / 10;
+function recBox(p, d, t) { const q = +d.qty || 0, m = recOf(p), u = esc(p.unit), act = t.act === '' || t.act == null ? (t.st === 'done' ? q : '') : +t.act;
+  if (m === 'range') { const a0 = (d.a != null ? Math.floor(d.a) : 0) + 1; if (t.ra == null) { t.ra = a0; t.rb = act === '' ? '' : a0 + Math.max(0, Math.round(act)) - 1; }
+    return `<div class="recBox"><label>今天做到</label><div class="rngIn">第<input type="number" inputmode="numeric" data-f="ra" value="${esc(t.ra)}">–<input type="number" inputmode="numeric" data-f="rb" value="${esc(t.rb)}" placeholder="${a0 + Math.round(q) - 1}">${u}</div><small class="recOut">${recOutTxt(p, d, t)}</small></div>`; }
+  if (m === 'pct') { const pc = act === '' ? 0 : Math.round(Math.min(100, act / (q || 1) * 100));
+    return `<div class="recBox"><label>完成目標的 <b class="recPc">${pc}%</b></label><input type="range" min="0" max="100" step="5" data-f="pct" value="${pc}"><small class="recOut">${recOutTxt(p, d, t)}</small></div>`; }
+  return `<div class="recBox"><label>今天完成</label><div class="stepIn"><button data-step="-1">−</button><input type="number" inputmode="decimal" data-f="act" value="${esc(act)}" placeholder="${q}"><button data-step="1">＋</button><span>${u}</span></div><small class="recOut">${recOutTxt(p, d, t)}</small></div>`; }
+function recOutTxt(p, d, t) { const q = +d.qty || 0, a = t.act === '' || t.act == null ? null : +t.act; return a == null ? `目標 ${fmtQ(p, q)}` : `${fmtQ(p, a)} / 目標 ${fmtQ(p, q)}${a >= q ? '・✅ 達成' : ''}`; }
 function checkIn(k, only) { return new Promise(res => { k = k || ymd(new Date()); const L = projLive().filter(p => (p.days || {})[k] && (+p.days[k].qty || p.days[k].plan) && (!only || p.id === only));
   if (!L.length) { toast('這天沒有排進度'); res(); return; } const tmp = {}; L.forEach(p => { const d = p.days[k]; tmp[p.id] = {st: d.st || null, act: d.act != null ? d.act : '', note: d.note || '', carry: S.carry || 'spread'}; });
   const sh = sheet({title: '✔ 確認進度・' + dayLabel(k).slice(5), full: true, foot: '<button class="btn pri block" data-a="ok">儲存</button>', onClose() { res(); }});
   const draw = () => { sh.body.innerHTML = L.map(p => { const d = p.days[k], t = tmp[p.id]; return `<div class="ckC card" data-p="${p.id}"><div class="pjH"><span class="pgPI" style="--c:${planColorP(p)}">${esc(p.icon || '📁')}</span><span class="grow"><b>${esc(p.name)}</b><small>目標：${esc(d.plan || fmtQ(p, +d.qty || 0))}</small></span></div>
     <div class="ckB">${['done', 'part', 'miss'].map(s => `<button class="${t.st === s ? 'on ' + s : ''}" data-s="${s}"><i>${ST[s][0]}</i>${ST[s][1]}</button>`).join('')}</div>
-    ${t.st === 'part' || t.st === 'done' ? `<div class="fld2"><div class="field"><label>實際完成（${esc(p.unit)}）</label><input type="number" inputmode="decimal" data-f="act" value="${esc(t.act)}" placeholder="${t.st === 'done' ? d.qty : '例如 ' + Math.round((+d.qty || 0) / 2)}"></div></div>` : ''}
+    ${t.st === 'miss' ? '' : recBox(p, d, t)}
     ${t.st === 'part' || t.st === 'miss' ? `<div class="setR col" style="padding:.3rem 0"><div class="t"><small>沒做完的部分</small></div><div class="seg wrapSeg" data-c="1">${[['spread', '平均分到之後'], ['next', '加到下一天'], ['none', '不調整']].map(([v, n]) => `<button data-cv="${v}" class="${t.carry === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
     <input data-f="note" value="${esc(t.note)}" placeholder="備註（遇到什麼困難、明天要注意…）" style="margin-top:.4rem"></div>`; }).join('') + '<div class="small muted">每晚的提醒時間可以在「設定 → 進度追蹤」調整。</div>'; };
   draw();
-  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-s],[data-cv]'); if (!b) return; buzz(12); const id = b.closest('[data-p]').dataset.p; if (b.dataset.s) tmp[id].st = tmp[id].st === b.dataset.s ? null : b.dataset.s; else tmp[id].carry = b.dataset.cv; draw(); });
-  sh.body.addEventListener('input', e => { const f = e.target.dataset.f; if (!f) return; tmp[e.target.closest('[data-p]').dataset.p][f] = e.target.value; });
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-s],[data-cv]'); if (!b) return; buzz(12); const id = b.closest('[data-p]').dataset.p; if (b.dataset.s) { const t = tmp[id], q = +L.find(x => x.id === id).days[k].qty || 0; t.st = t.st === b.dataset.s ? null : b.dataset.s; t.ra = null; if (t.st === 'done') t.act = q; else if (t.st === 'miss') t.act = 0; else if (t.st === 'part' && +t.act >= q) t.act = ''; } else tmp[id].carry = b.dataset.cv; draw(); });
+  const autoSt = (id, box) => { const t = tmp[id], p = L.find(x => x.id === id), d = p.days[k], q = +d.qty || 0; if (t.act === '' || t.act == null) return;
+    const st = +t.act >= q ? 'done' : +t.act > 0 ? 'part' : 'miss'; if (st !== t.st) { t.st = st; draw(); return; }
+    const o = $('.recOut', box); if (o) o.textContent = recOutTxt(p, d, t); };
+  sh.body.addEventListener('input', e => { const f = e.target.dataset.f; if (!f) return; const box = e.target.closest('[data-p]'), id = box.dataset.p, t = tmp[id], p = L.find(x => x.id === id), d = p.days[k];
+    if (f === 'note') { t.note = e.target.value; return; }
+    if (f === 'ra' || f === 'rb') { t[f] = e.target.value; t.act = t.ra !== '' && t.rb !== '' ? Math.max(0, +t.rb - +t.ra + 1) : ''; }
+    else if (f === 'pct') { t.act = r1((+d.qty || 0) * +e.target.value / 100); const pc = $('.recPc', box); if (pc) pc.textContent = e.target.value + '%'; }
+    else t.act = e.target.value;
+    clearTimeout(box._t); box._t = setTimeout(() => autoSt(id, box), f === 'pct' ? 300 : 900); });
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; e.stopPropagation(); buzz(10); const box = b.closest('[data-p]'), id = box.dataset.p, t = tmp[id], p = L.find(x => x.id === id);
+    const cur = t.act === '' || t.act == null ? 0 : +t.act; t.act = Math.max(0, r1(cur + +b.dataset.step * stepOf(p))); const i = $('[data-f=act]', box); if (i) i.value = t.act; autoSt(id, box); }, true);
   sh.foot.onclick = () => { buzz(30); L.forEach(p => { const d = p.days[k], t = tmp[p.id]; d.st = t.st; d.act = t.act === '' ? null : +t.act; d.note = t.note.trim(); d.at = Date.now(); if (d.st && d.st !== 'done' || (d.st === 'done' && d.act != null && d.act < d.qty)) carry(p, k, t.carry); });
     S.carry = (tmp[L[0].id] || {}).carry || S.carry; saveS(); saveProj(); sh.close(); const n = L.filter(p => p.days[k].st === 'done').length; toast(n === L.length ? '🎉 全部完成，辛苦了！' : `已記錄：完成 ${n}/${L.length}`); }; }); }
 /* 沒做完的量要怎麼處理 */
@@ -5847,7 +5977,7 @@ var Upd = {
    ============================================================ */
 const APP_ICONS = ["<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"d1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f3b45b\"/><stop offset=\"1\" stop-color=\"#d8783c\"/></linearGradient><linearGradient id=\"n1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3a4a7a\"/><stop offset=\"1\" stop-color=\"#1f2747\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#d1)\"/><path d=\"M108 0V108H0Z\" fill=\"url(#n1)\"/>\n<circle cx=\"34\" cy=\"30\" r=\"7\" fill=\"#fff4d6\"/><g stroke=\"#fff4d6\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M34 18v4M34 38v4M22 30h4M42 30h4M25.5 21.5l2.8 2.8M39.7 35.7l2.8 2.8M25.5 38.5l2.8-2.8M39.7 24.3l2.8-2.8\"/></g>\n<path d=\"M86 84a8 8 0 1 1-5.5-13.5 6.3 6.3 0 0 0 5.5 13.5z\" fill=\"#f4e7c3\"/><circle cx=\"70\" cy=\"88\" r=\"1.2\" fill=\"#f4e7c3\"/><circle cx=\"88\" cy=\"66\" r=\"1.1\" fill=\"#f4e7c3\"/><circle cx=\"78\" cy=\"94\" r=\".9\" fill=\"#f4e7c3\"/>\n<circle cx=\"54\" cy=\"56\" r=\"21\" fill=\"#fbf6ea\" stroke=\"#3a2e22\" stroke-width=\"3\"/><g stroke=\"#3a2e22\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M54 39v3M54 70v3M37 56h3M68 56h3\"/></g>\n<path d=\"M54 56V45M54 56l8 5\" stroke=\"#a2613a\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"56\" r=\"2.6\" fill=\"#3a2e22\"/>\n<path d=\"M38 36l-5-5M70 36l5-5\" stroke=\"#3a2e22\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#c0703f\"/><stop offset=\"1\" stop-color=\"#94512b\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g2)\"/>\n<circle cx=\"35\" cy=\"30\" r=\"8\" fill=\"#f2d9a6\"/><circle cx=\"73\" cy=\"30\" r=\"8\" fill=\"#f2d9a6\"/>\n<rect x=\"27\" y=\"32\" width=\"54\" height=\"50\" rx=\"6\" fill=\"#fbf6ea\"/><rect x=\"27\" y=\"32\" width=\"54\" height=\"13\" rx=\"6\" fill=\"#e8a94f\"/><rect x=\"27\" y=\"40\" width=\"54\" height=\"5\" fill=\"#e8a94f\"/>\n<g fill=\"#d9c8a8\"><rect x=\"33\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"44\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"55\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"66\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"33\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"66\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"33\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"44\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"55\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/></g>\n<rect x=\"44\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\" fill=\"#5f8a4a\"/><rect x=\"55\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\" fill=\"#4a4f8c\"/>\n<circle cx=\"72\" cy=\"74\" r=\"12\" fill=\"#3a2e22\"/><path d=\"M66.5 74.5l4 4 7.5-8\" fill=\"none\" stroke=\"#fbf6ea\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M54 22v-5M51 17h6\" stroke=\"#f2d9a6\" stroke-width=\"2.6\" stroke-linecap=\"round\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><rect width=\"108\" height=\"108\" fill=\"#5f6f3f\"/>\n<g><rect x=\"26\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/><rect x=\"46\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/><rect x=\"66\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/>\n<rect x=\"26\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/><rect x=\"46\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#fbf6ea\"/><rect x=\"66\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#3a4a7a\"/>\n<rect x=\"26\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#3a4a7a\"/><rect x=\"46\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/><rect x=\"66\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/></g>\n<circle cx=\"54\" cy=\"54\" r=\"5.5\" fill=\"#3a2e22\"/><path d=\"M54 54V36M54 54l11 8\" stroke=\"#3a2e22\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"54\" r=\"2\" fill=\"#fbf6ea\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g4\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4b3a2a\"/><stop offset=\"1\" stop-color=\"#2b2118\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g4)\"/><circle cx=\"54\" cy=\"56\" r=\"24\" fill=\"none\" stroke=\"#5c4a37\" stroke-width=\"7\"/>\n<circle cx=\"54\" cy=\"56\" r=\"24\" fill=\"none\" stroke=\"#e0a066\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-dasharray=\"113 151\" transform=\"rotate(-90 54 56)\"/>\n<path d=\"M44 57l7 7 13-14\" fill=\"none\" stroke=\"#fbf6ea\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M36 33l-5-5M72 33l5-5\" stroke=\"#e0a066\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"29\" r=\"2.4\" fill=\"#e0a066\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g5\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f6d7a7\"/><stop offset=\".55\" stop-color=\"#eba26a\"/><stop offset=\"1\" stop-color=\"#b8603a\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g5)\"/><rect y=\"70\" width=\"108\" height=\"38\" fill=\"#7a4a2a\"/><path d=\"M0 74c18-6 36-6 54 0s36 6 54 0v34H0z\" fill=\"#5d3a22\"/>\n<circle cx=\"54\" cy=\"66\" r=\"22\" fill=\"#fff4d6\"/><g stroke=\"#fff4d6\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M54 34v-6M30 44l-4-4M78 44l4-4M22 62h-6M86 62h6\"/></g>\n<rect x=\"0\" y=\"70\" width=\"108\" height=\"3\" fill=\"#7a4a2a\"/><path d=\"M54 66V52M54 66l9 0\" stroke=\"#a2613a\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"66\" r=\"2.6\" fill=\"#3a2e22\"/></svg>"];
 let APP_ICON = APP_ICONS[0];
-const GUIDE_V = '722d794571', GUIDE_META = {"al_home":[{"i":"al_home_0","t":[76.8,18.4]}],"sh_src":[{"i":"sh_src_0","t":[81.1,95.9]},{"i":"sh_src_1","t":null}],"sh_cal":[{"i":"sh_cal_0","t":[35,34.3]},{"i":"sh_cal_1","t":null}],"al_add":[{"i":"al_add_0","t":[15,8.7]},{"i":"al_add_1","t":[80.9,64.4]},{"i":"al_add_2","t":null}],"al_cat":[{"i":"al_cat_0","t":[89.7,10.8]},{"i":"al_cat_1","t":null}],"al_snd":[{"i":"al_snd_0","t":[50,30.4]},{"i":"al_snd_1","t":[73.3,47.6]},{"i":"al_snd_2","t":null}],"al_sleep":[{"i":"al_sleep_0","t":[86.2,48.5]},{"i":"al_sleep_1","t":null}],"al_nap":[{"i":"al_nap_0","t":[38.3,8.7]},{"i":"al_nap_1","t":null}],"al_quick":[{"i":"al_quick_0","t":null}],"al_ring":[{"i":"al_ring_0","t":null}],"td_home":[{"i":"td_home_0","t":[50,34.8]},{"i":"td_home_1","t":null}],"td_add":[{"i":"td_add_0","t":[15,8.7]},{"i":"td_add_1","t":null}],"td_mode":[{"i":"td_mode_0","t":[26.8,34.3]},{"i":"td_mode_1","t":null}],"td_post":[{"i":"td_post_0","t":[83.6,76.2]},{"i":"td_post_1","t":null}],"pl_m":[{"i":"pl_m_0","t":[11.9,8.6]}],"pl_d":[{"i":"pl_d_0","t":null}],"pl_y":[{"i":"pl_y_0","t":[88.1,8.6]},{"i":"pl_y_1","t":null}],"pl_add":[{"i":"pl_add_0","t":[15,14.9]},{"i":"pl_add_1","t":null}],"pl_loc":[{"i":"pl_loc_0","t":[50,41.6]},{"i":"pl_loc_1","t":[50,26.6]},{"i":"pl_loc_2","t":null}],"pg_add":[{"i":"pg_add_0","t":[15,8.7]},{"i":"pg_add_1","t":null}],"pg_home":[{"i":"pg_home_0","t":[67.8,22.2]}],"pg_chk":[{"i":"pg_chk_0","t":null}],"pg_det":[{"i":"pg_det_0","t":[50,51.4]},{"i":"pg_det_1","t":null}],"set_perm":[{"i":"set_perm_0","t":null}],"set_nchk":[{"i":"set_nchk_0","t":null}],"set_brand":[{"i":"set_brand_0","t":[50,63.7]},{"i":"set_brand_1","t":null}],"set_upd":[{"i":"set_upd_0","t":[50,51.7]},{"i":"set_upd_1","t":null}]};
+const GUIDE_V = 'e9f741e773', GUIDE_META = {"al_home":[{"i":"al_home_0","t":[76.8,18.4]}],"sh_src":[{"i":"sh_src_0","t":[81.1,95.9]},{"i":"sh_src_1","t":null}],"sh_cal":[{"i":"sh_cal_0","t":[34.4,34.3]},{"i":"sh_cal_1","t":null}],"al_add":[{"i":"al_add_0","t":[15,8.7]},{"i":"al_add_1","t":[80.9,64.4]},{"i":"al_add_2","t":null}],"al_cat":[{"i":"al_cat_0","t":[89.7,28.3]},{"i":"al_cat_1","t":null}],"al_snd":[{"i":"al_snd_0","t":[50,46]},{"i":"al_snd_1","t":[73.3,47.6]},{"i":"al_snd_2","t":null}],"al_sleep":[{"i":"al_sleep_0","t":[86.2,66]},{"i":"al_sleep_1","t":null}],"al_nap":[{"i":"al_nap_0","t":[38.3,8.7]},{"i":"al_nap_1","t":null}],"al_quick":[{"i":"al_quick_0","t":null}],"al_qg":[{"i":"al_qg_0","t":[89.4,32.1]},{"i":"al_qg_1","t":null}],"al_ring":[{"i":"al_ring_0","t":null}],"td_home":[{"i":"td_home_0","t":[50,34.8]},{"i":"td_home_1","t":null}],"td_add":[{"i":"td_add_0","t":[15,8.7]},{"i":"td_add_1","t":null}],"td_mode":[{"i":"td_mode_0","t":[26.8,34.3]},{"i":"td_mode_1","t":null}],"td_post":[{"i":"td_post_0","t":[83.6,76.2]},{"i":"td_post_1","t":null}],"pl_m":[{"i":"pl_m_0","t":[11.9,8.6]}],"pl_d":[{"i":"pl_d_0","t":null}],"pl_y":[{"i":"pl_y_0","t":[88.1,8.6]},{"i":"pl_y_1","t":null}],"pl_add":[{"i":"pl_add_0","t":[15,14.9]},{"i":"pl_add_1","t":null}],"pl_loc":[{"i":"pl_loc_0","t":[50,41.6]},{"i":"pl_loc_1","t":[50,26.6]},{"i":"pl_loc_2","t":null}],"pg_add":[{"i":"pg_add_0","t":[15,8.7]},{"i":"pg_add_1","t":null}],"pg_home":[{"i":"pg_home_0","t":[67.8,22.2]}],"pg_chk":[{"i":"pg_chk_0","t":null}],"pg_det":[{"i":"pg_det_0","t":[50,51.5]},{"i":"pg_det_1","t":null}],"set_perm":[{"i":"set_perm_0","t":null}],"set_nchk":[{"i":"set_nchk_0","t":null}],"set_brand":[{"i":"set_brand_0","t":[50,63.7]},{"i":"set_brand_1","t":null}],"set_upd":[{"i":"set_upd_0","t":[50,51.8]},{"i":"set_upd_1","t":null}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -5885,7 +6015,8 @@ const GUIDE = {
     {t: '⑥ 睡眠模式', h: () => GS('al_sleep') + gCap('打開開關＝開啟手機勿擾，只有鬧鐘會響', '第一個鬧鐘響時自動關閉，或在「設定」指定幾點關', '第一次使用要允許「勿擾權限」')},
     {t: '⑦ 小睡片刻', h: () => GS('al_nap') + gCap('按 <b>😴 小睡</b> 選幾分鐘，馬上建立一個鬧鐘', '響完會自動刪除')},
     {t: '⑧ 快速開關', h: () => GS('al_quick') + gCap('通知列可以常駐「下一個鬧鐘」和分類開關', '控制中心可以加入「鬧鐘群組 1～4」和「睡眠模式」按鈕', '桌面小工具：長按桌面 → 小工具 → 選這個 App')},
-    {t: '⑨ 響鈴與關閉方式', h: () => GS('al_ring') + gCap('螢幕關著：一律滿版響鈴', '正在用手機：上方跳出卡片，不打斷你，<b>往上滑掉＝關閉</b>（需要「顯示在其他 App 上層」權限）', '設定 → 鬧鐘 →「關閉鬧鐘的方式」可選按鈕或向上滑動')}]},
+    {t: '⑨ 響鈴與關閉方式', h: () => GS('al_ring') + gCap('螢幕關著：一律滿版響鈴', '正在用手機：上方跳出卡片，不打斷你，<b>往上滑掉＝關閉</b>（需要「顯示在其他 App 上層」權限）', '設定 → 鬧鐘 →「關閉鬧鐘的方式」可選按鈕或向上滑動')},
+    {t: '⑩ 群組快速開關・看明天的班', h: () => GS('al_qg') + gCap('鬧鐘頁上方四格，點一下整組開／關；按「自訂」選要放哪四個群組', '控制中心的「鬧鐘群組 1～4」會跟這四格一樣', '編輯鬧鐘 →「看明天的班」可設定<b>明天上班才響</b>，例如就寢鬧鐘')}]},
   todo: {title: '📝 代辦事項 使用說明', steps: [
     {t: '① 月曆看每天的代辦', h: () => GS('td_home') + gCap('格子裡顯示還沒完成幾件，✓＝全部完成', '點日子只看那天，再點一次看整個月', '最上面會列出逾期未完成的代辦')},
     {t: '② 新增代辦', h: () => GS('td_add') + gCap('選日期、提醒時間', '內容可以選 <b>條列清單</b>（可打勾、拖曳排序）或 <b>直接寫內容</b>')},
@@ -5899,7 +6030,7 @@ const GUIDE = {
     {t: '⑤ 手機日曆・Google 日曆', h: () => gCap('按 <b>📱 日曆</b> 開啟連動，手機上的行程（含 Google 日曆）會一起顯示', '只讀取不修改；計劃可以按「加到手機日曆」送過去')}]},
   prog: {title: '📈 進度追蹤 使用說明', steps: [
     {t: '① 新增專案', h: () => GS('pg_add') + gCap('輸入總量和單位（例如 300 頁），選開始和截止日', '可以避開休假日、國定假日或週末', '自動平均分配成每天的進度，也能自己改每一天')},
-    {t: '② 每晚確認', h: () => GS('pg_home', 'pg_chk') + gCap('首頁列出今天每個專案要做的事，直接按 ✅ ◐ ✕', '每晚（預設 21:00）會提醒你確認', '沒做完的可以平均分到之後或加到下一天')},
+    {t: '② 每晚確認', h: () => GS('pg_home', 'pg_chk') + gCap('首頁列出今天每個專案要做的事，直接按 ✅ 🌓 ❌', '頁數填「第幾–幾頁」、題數直接填數字（有＋－）、其他可以拉進度條', '每晚（預設 21:00）會提醒你確認，沒做完的可以平均分到之後')},
     {t: '③ 落後警告與燃盡圖', h: () => GS('pg_det') + gCap('狀態：超前、正常、稍微落後、落後、逾期', '燃盡圖比較預定和實際剩餘量，預估完成日', '連續完成天數、專注時間、里程碑、報告都在這裡')}]},
   set: {title: '⚙️ 設定 使用說明', steps: [
     {t: '① 權限', h: () => GS('set_perm') + gCap('通知、精確鬧鐘、全螢幕通知、不限制電池：<b>鬧鐘準時響一定要開</b>', '勿擾權限、修改系統設定給睡眠模式用（勿擾、黑白、調暗），讀取日曆給計劃頁用', '每個權限下面都寫了用到的 Android API')},
@@ -5956,7 +6087,7 @@ function buildTriggers() { const now = Date.now(), T = [], H = now + 45 * 864e5;
 let schedT = null;
 function dataChanged() { clearTimeout(schedT); schedT = setTimeout(syncSched, 400); }
 function syncSched() { if (!DB.sh) return; const T = buildTriggers(); Web.trigs = T;
-  if (IS_APP && NB.schedSet) { try { NB.schedSet(JSON.stringify({trigs: T, sleepOn: !!S.sleepOn, app: APP_NAME, warnDays: 7, cats: DB.acats.map(c => ({id: c.id, name: c.name, icon: c.icon, on: c.on !== false})), qsNotif: !!S.qsNotif, sleep: {gray: S.sleepGray !== false, dim: S.sleepDim !== false, lv: S.sleepDimLv || 10}})); } catch (e) { console.error(e); } }
+  if (IS_APP && NB.schedSet) { try { NB.schedSet(JSON.stringify({trigs: T, sleepOn: !!S.sleepOn, app: APP_NAME, warnDays: 7, cats: (() => { const q = qCats().filter(Boolean), rest = DB.acats.filter(c => !q.includes(c)); return [...q, ...rest].map(c => ({id: c.id, name: c.name, icon: c.icon, on: c.on !== false})); })(), qsNotif: !!S.qsNotif, sleep: {gray: S.sleepGray !== false, dim: S.sleepDim !== false, lv: S.sleepDimLv || 10}})); } catch (e) { console.error(e); } }
   if (typeof renderAlarm === 'function' && curTab === 'Alarm' && !sheets.length) renderAlarm(); }
 
 /* ---------- 網頁版：開著頁面時也能響（測試用；真正的鬧鐘請用 App） ---------- */
@@ -6184,8 +6315,8 @@ async function impClaude() {
 }
 
 /* ---------- 通知檢查：權限、頻道、下一個提醒、最後一次提醒，加上 5 秒後測試 ---------- */
-const CH_NAMES = {alarm2: '鬧鐘', remind_snd: '通知（響鈴）', remind_vib: '震動＋通知', remind_full: '全螢幕提醒'};
-function notifCheck() { return new Promise(res => { const sh = sheet({title: '🩺 通知檢查', full: true, onClose() { clearInterval(tk); res(); }}); let tk = null;
+const CH_NAMES = {alarm2: '鬧鐘', remind_snd2: '通知（響鈴）', remind_vib2: '震動＋通知', remind_full2: '全螢幕提醒'};
+function notifCheck() { return new Promise(res => { const sh = sheet({title: '🩺 通知檢查', full: true, onClose() { clearInterval(tk); res(); }}); let tk = null, tSec = 30;
   const fmt = t => t ? new Date(t).toLocaleString('zh-TW', {hour12: false, month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit'}) : '—';
   const draw = () => { let c = {}; try { c = IS_APP && NB.notifCheck ? JSON.parse(NB.notifCheck()) : {}; } catch (e) {}
     const p = permState() || {}, L = [];
@@ -6202,13 +6333,18 @@ function notifCheck() { return new Promise(res => { const sh = sheet({title: '�
         <div class="setR card"><span class="gRi">🕘</span><div class="t"><b>最後一次提醒</b><small>${c.last && c.last.at ? fmt(c.last.at) + '・' + esc(c.last.title || '') + (c.last.err ? '<br><b style="color:var(--danger)">沒顯示：' + esc(c.last.err) + '</b>' : '・已送出') : '還沒有提醒過'}</small></div></div>`);
       if (/xiaomi|redmi|oppo|realme|vivo|huawei|honor|oneplus|samsung/i.test(c.brand || '')) L.push(`<div class="callout">${esc(c.brand)} 手機：請到「系統的 App 設定」允許<b>自動啟動／背景執行</b>，${/samsung/i.test(c.brand) ? '並在「電池 → 背景使用限制」把本 App 從「深度休眠」移除，' : ''}否則 App 被清掉後提醒可能不會出現。<br><button class="btn sm" data-p="app" style="margin-top:.4rem">開啟 App 設定</button></div>`);
     }
-    L.push(`<div class="h3" style="margin-top:.8rem">5 秒後測試（可以先關螢幕）</div><div class="spk c3"><button data-t="notif"><span>🔔 通知</span></button><button data-t="vibn"><span>📳 震動</span></button><button data-t="full"><span>🖥️ 全螢幕</span></button></div>`);
+    L.push(`<div class="h3" style="margin-top:.8rem">🧪 測試提醒</div><div class="small muted" style="margin-bottom:.45rem">按下後可以把 App 滑掉、關螢幕或去用別的 App，時間到看看有沒有準時跳出、有沒有震動。</div>
+      <div class="seg" data-tw="1">${[[10, '10 秒後'], [30, '30 秒後'], [60, '1 分鐘後']].map(([v, n]) => `<button data-tsec="${v}" class="${tSec === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="spk c2" style="margin-top:.5rem"><button data-t="notif"><span>🔔 通知</span></button><button data-t="vibn"><span>📳 震動＋通知</span></button><button data-t="vib"><span>📳 只震動</span></button><button data-t="full"><span>🖥️ 全螢幕</span></button></div>`);
     sh.body.innerHTML = L.join(''); };
   draw(); tk = setInterval(draw, 4000);
-  sh.body.onclick = e => { const b = e.target.closest('[data-p],[data-ch],[data-t]'); if (!b) return; buzz(12);
+  sh.body.onclick = e => { const b = e.target.closest('[data-p],[data-ch],[data-t],[data-tsec]'); if (!b) return; buzz(12);
+    if (b.dataset.tsec) { tSec = +b.dataset.tsec; draw(); return; }
     if (b.dataset.p) NB.permAsk(b.dataset.p); else if (b.dataset.ch) NB.openChannel(b.dataset.ch);
-    else { const m = b.dataset.t, at = Date.now() + 5000; const t = {id: 'test_' + at, ref: 'test', at, kind: 'todo', title: '🧪 測試提醒', body: '看到這則就代表提醒正常', modes: m === 'full' ? ['notif', 'full'] : [m], time: new Date(at).toTimeString().slice(0, 5), sound: sndSpec(S.todoSound)};
-      if (IS_APP && NB.testAlarm) { NB.testAlarm(JSON.stringify(t)); toast('🧪 5 秒後提醒'); } else { setTimeout(() => Web.fire(t), 5000); toast('🧪 5 秒後提醒（網頁版）'); } } }; }); }
+    else { const m = b.dataset.t; testRemind(m === 'full' ? ['vibn', 'full'] : [m], tSec); } }; }); }
+/* 測試提醒：sec 秒後，用指定的提醒方式跳一次（走跟真的提醒一樣的流程） */
+function testRemind(modes, sec, title) { sec = sec || 30; const at = Date.now() + sec * 1000; const t = {id: 'test_' + at, ref: 'test', at, kind: 'todo', title: '🧪 ' + (title || '測試提醒'), body: '看到這則就代表提醒正常（' + modeTxt(modes) + '）', modes, time: new Date(at).toTimeString().slice(0, 5), sound: sndSpec(S.todoSound)};
+  if (IS_APP && NB.testAlarm) { NB.testAlarm(JSON.stringify(t)); toast(`🧪 ${sec} 秒後提醒・${modeTxt(modes)}\n現在可以滑掉 App 或關螢幕`, 4000); } else { setTimeout(() => Web.fire(t), sec * 1000); toast(`🧪 ${sec} 秒後提醒（網頁版要開著）`); } }
 /* 存代辦／計劃時，通知權限關著就提醒去開（不然根本不會跳） */
 function needNotif() { if (!IS_APP) return; const p = permState(); if (!p || p.notif !== false) return;
   setTimeout(async () => { if (await ask('⚠️ 手機的通知權限是關閉的，提醒不會跳出來。\n要現在開啟嗎？', '開啟通知')) NB.permAsk('notif'); }, 300); }
@@ -6378,6 +6514,7 @@ function gKeySheet() { return new Promise(res => { const sh = sheet({title: '�
   if (!S.onboard) welcome();
   Upd.boot();
   if (!S.holUpd || Date.now() - S.holUpd > 20 * 864e5) setTimeout(() => holUpdate(false), 6000);
+  setTimeout(() => { try { GCal.refresh(); } catch (e) {} }, 8000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { nativeActs(); napCleanup(); syncSched(); refreshAll(); } });
   setInterval(() => { napCleanup(); }, 600000);
   window.__ready = true;
