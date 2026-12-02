@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '1.3.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '1.3.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2078,6 +2078,10 @@ textarea{font:inherit;resize:vertical}
 .qgB.empty{border-style:dashed;color:var(--muted)}.qgB.sel{outline:3px solid var(--accent);outline-offset:1px}
 .tutL li span b{display:inline}
 .pgLg{margin:.35rem 0 .7rem}
+/* 音效庫：風格一行、整句話完整顯示 */
+.sndR .grow{min-width:0}.sndR b{display:block;overflow-wrap:anywhere}.sndTx{display:block;color:var(--muted);font-size:.8rem;line-height:1.45;overflow-wrap:anywhere;white-space:normal}
+.setR:not(.pmR)[data-a=snd] .t>b{-webkit-line-clamp:4}
+.sndNow b{white-space:normal!important;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip;min-width:0;flex:1;line-height:1.35}
 </style>
 </head>
 <body>
@@ -4418,7 +4422,7 @@ var qrcode = function() {
    ============================================================ */
 const LNAMES = ['日日排程', '輪值鬧鐘', '時序手帳', '晨鐘計劃', '班表管家'];
 let APP_NAME = '日日排程';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages） */
 const GH = {repo: 'https://github.com/IanLin1120/shift-plan', pages: 'https://ianlin1120.github.io/shift-plan/'};
@@ -5029,7 +5033,9 @@ const whenTxt = t => { const d = new Date(t), k = ymd(d), td = ymd(new Date()), 
 function ruleTxt(a) { const r = a.rule, R = RULES.find(x => x[0] === r.type); let s = R ? R[1] : '';
   if (r.type === 'shift') s = (r.shifts || []).map(c => (typeOf(c) || {}).name || c).join('、') || '尚未選班別'; else if (r.type === 'week') s = r.days.length === 7 ? '每天' : '每週' + r.days.map(d => MWD[d]).join(''); else if (r.type === 'once') s = dayLabel(r.date).slice(5); else if (r.type === 'dates') s = (r.dates || []).length + ' 天';
   if (r.prev) s += '・前一天響'; if (r.tmr === 'work') s += '・明天上班才響'; else if (r.tmr === 'off') s += '・明天休假才響'; if (r.hol === 'skip') s += '・國定假日不響'; else if (r.hol === 'only') s += '・只在國定假日'; return s; }
-const sndName = s => !s || s.k === 'def' ? '預設鈴聲' : s.name || '自訂鈴聲';
+/* 鈴聲名稱：文字轉語音的顯示成「聲音風格：完整的那句話」，不截斷 */
+const sndStyle = s => String((s && s.name) || '').split('：')[0];
+const sndName = s => !s || s.k === 'def' ? '預設鈴聲' : s.text ? sndStyle(s) + '：' + s.text : s.name || '自訂鈴聲';
 
 /* ---------- 鬧鐘頁 ---------- */
 const AV = {fold: {}};
@@ -5225,7 +5231,7 @@ function soundSheet(cur, defText) { return new Promise(res => { let out; const s
     sh.body.innerHTML = `<div class="sndNow card"><span>目前</span><b>${esc(sndName(cur))}</b><button class="btn sm" data-a="play">▶ 試聽</button><button class="btn sm" data-a="stop">■</button></div>
       <div class="sndG"><button class="card" data-a="def"><i>🔔</i><b>預設鬧鐘鈴聲</b><small>手機設定的鬧鐘聲</small></button><button class="card" data-a="sys"><i>📱</i><b>手機鈴聲</b><small>從系統鈴聲清單挑</small></button>
         <button class="card" data-a="file"><i>🎶</i><b>上傳音樂</b><small>MP3、M4A、WAV…</small></button><button class="card" data-a="tts"><i>🗣️</i><b>文字轉語音</b><small>打字變成叫醒的聲音，可選 AI 卡通聲</small></button></div>
-      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.name)}</b>${s.text ? `<small class="muted" style="display:block">「${esc(s.text.slice(0, 30))}」</small>` : ''}${(u => u.length ? `<small style="display:block;color:var(--accent)">用在：${esc(u.join('、'))}</small>` : '')(DB.alarms.filter(x => x.sound && x.sound.f === s.f).map(x => x.time + ' ' + (x.label || '')).slice(0, 4))}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
+      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.text ? sndStyle(s) : s.name)}</b>${s.text ? `<small class="sndTx">「${esc(s.text)}」</small>` : ''}${(u => u.length ? `<small style="display:block;color:var(--accent)">用在：${esc(u.join('、'))}</small>` : '')(DB.alarms.filter(x => x.sound && x.sound.f === s.f).map(x => x.time + ' ' + (x.label || '')).slice(0, 4))}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
   draw();
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(10); const d = b.dataset, L = S.sounds || [];
     if (d.a === 'play') sndPlay(cur); else if (d.a === 'stop') sndStop(); else if (d.a === 'def') fin({k: 'def'});
@@ -5262,7 +5268,7 @@ function ttsSheet(defText) { return new Promise(res => { let out = null, made = 
     if (b.closest('[data-seg="eng"]')) o.eng = d.v; else if (d.pre) { const p = DEV_PRESETS.find(x => x[0] === d.pre); o.pitch = p[1]; o.rate = p[2]; } else if (d.sty) o.style = d.sty; else if (d.vo) o.voice = d.vo; else if (d.a === 'replay') { sndPlay(made); return; } else return;
     made = null; draw(); });
   const make = async () => { sync(); if (!o.text) { toast('請輸入要說的話'); return null; } S.ttsLast = Object.assign({}, o); saveS();
-    const nm = (o.eng === 'ai' ? (AI_STYLES.find(s => s[0] === o.style) || [0, '✏️ 自訂'])[1].replace(/^\S+\s/, '') : '語音') + '：' + o.text.slice(0, 12);
+    const nm = (o.eng === 'ai' ? (AI_STYLES.find(s => s[0] === o.style) || [0, '✏️ 自訂'])[1].replace(/^\S+\s/, '') : '語音') + '：' + o.text.slice(0, 60);
     if (o.eng === 'dev') {
       if (IS_APP && NB.ttsMake) { busy('產生語音中…'); const f = await new Promise(r => { const id = uid(); SND.cb[id] = (file, err) => { if (!file && err) toast('⚠️ ' + err, 4000); r(file); }; NB.ttsMake(id, o.text, o.dv || '', o.pitch, o.rate); }); busy(false); if (!f) return null;
         S.sounds = S.sounds || []; S.sounds.unshift({f, name: nm, text: o.text}); saveS(); return {k: 'tts', f, name: nm, text: o.text}; }
@@ -6270,7 +6276,8 @@ function quickSheet() { return new Promise(res => { const sh = sheet({title: '�
     sh.body.innerHTML = `<div class="setR card"><div class="t"><b>通知列快速開關</b><small>常駐通知顯示下一個鬧鐘，按鈕可一鍵開關分類</small></div><button class="sw2 ${S.qsNotif ? 'on' : ''}" data-a="notif"></button></div>
       <div class="h3">控制中心（快速設定）</div><div class="qsL">${L.map((c, i) => `<div class="qsT ${c.on === false ? '' : 'on'}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><small>按鈕 ${i + 1}</small></div>`).join('')}</div>
       <div class="small muted">下拉通知列 → 編輯（鉛筆圖示）→ 把「鬧鐘群組 1～4」和「睡眠模式」拖進去。按鈕 1～4 依「鬧鐘分類」的順序對應，要換順序請到鬧鐘頁的「🗂️ 分類」拖曳。</div>
-      <div class="h3">桌面小工具</div><div class="small muted">長按桌面空白處 → 小工具 → 找到「${APP_NAME}」，放到桌面。會顯示下一個鬧鐘、前 4 個分類的開關和睡眠模式。</div>
+      <div class="h3">桌面小工具</div><div class="small muted">長按桌面空白處 → 小工具 → 找到「${APP_NAME}」，放到桌面。會顯示下一個鬧鐘、四個群組開關和睡眠模式。</div>
+      <div class="h3">鎖定畫面：下一個鬧鐘</div><div class="small muted">另外有一個小的「下一個鬧鐘」小工具，可以放桌面或鎖定畫面（長按鎖定畫面 → 自訂 → 新增小工具，找「${APP_NAME}」）。如果你的手機鎖定畫面只能放系統小工具，請開啟上面的「通知列快速開關」，鎖定畫面的通知就會顯示下一個鬧鐘。</div>
       ${IS_APP ? '' : '<div class="callout warn" style="margin-top:.8rem">這些功能要在 Android App 才能使用。</div>'}`; };
   draw(); sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); if (b.dataset.a === 'notif') { S.qsNotif = !S.qsNotif; saveS(); dataChanged(); } draw(); }; }); }
 
