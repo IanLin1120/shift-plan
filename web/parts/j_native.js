@@ -17,7 +17,7 @@ async function loadData() {
 const sndSpec = s => { s = s || S.defSound; if (!s || s.k === 'def') return ''; if (s.k === 'sys') return s.uri || ''; return 'file:' + s.f; };
 function trigFromAlarm(a, at) { const c = acatOf(a.cat) || {name: '鬧鐘', icon: '⏰'};
   return {id: 'al_' + a.id + '_' + at, ref: a.id, at, kind: 'alarm', title: a.label || c.name, body: c.icon + ' ' + c.name + '・' + ruleTxt(a), time: a.time, sound: sndSpec(a.sound), sndName: sndName(a.sound || S.defSound),
-    catId: a.cat, vib: a.vib !== false && S.alarmVib !== false, ramp: a.ramp == null ? !!S.ramp : !!a.ramp, snooze: a.snooze || S.snoozeMin || 5, ring: a.ring || S.ringMin || 10, sleepOff: S.sleepOffFirst !== false && a.sleepOff !== false, icon: c.icon, cat: c.name}; }
+    catId: a.cat, vib: a.vib !== false && S.alarmVib !== false, ramp: a.ramp == null ? !!S.ramp : !!a.ramp, snooze: a.snooze || S.snoozeMin || 5, ring: a.ring || S.ringMin || 10, sleepOff: S.sleepOffFirst !== false && a.sleepOff !== false, icon: c.icon, cat: c.name, dismiss: S.ringDismiss || 'btn', show: S.ringShow || 'auto'}; }
 function buildTriggers() { const now = Date.now(), T = [], H = now + 45 * 864e5;
   DB.alarms.forEach(a => { if (!alarmLive(a)) return; alarmNext(a, now, 60, 46).forEach(at => { if (at < H) T.push(trigFromAlarm(a, at)); }); });
   const toHM = t => t.split(':').map(Number);
@@ -69,7 +69,7 @@ const PERMS = [
   ['cal', '📅', '讀取日曆', '在計劃頁顯示手機／Google 日曆', 'READ_CALENDAR・CalendarContract'],
   ['write', '☀️', '修改系統設定', '睡眠模式調暗螢幕亮度', 'WRITE_SETTINGS・Settings.System.SCREEN_BRIGHTNESS'],
   ['battery', '🔋', '不限制電池用量', '避免手機省電把鬧鐘擋掉（建議開啟）', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'],
-  ['overlay', '🪟', '顯示在其他 App 上層', '部分手機（小米、OPPO）全螢幕響鈴需要', 'SYSTEM_ALERT_WINDOW（選用）']
+  ['overlay', '🪟', '顯示在其他 App 上層', '用手機時鬧鐘跳出上方卡片，往上滑掉＝關閉', 'SYSTEM_ALERT_WINDOW・WindowManager TYPE_APPLICATION_OVERLAY']
 ];
 function permState() { if (!IS_APP || !NB.permState) return null; try { return JSON.parse(NB.permState()); } catch (e) { return null; } }
 function refreshAll() { if (curTab === 'Alarm') renderAlarm(); else if (curTab === 'Todo') renderTodo(); else if (curTab === 'Plan') renderPlan(); else if (curTab === 'Prog') renderProg(); else if (curTab === 'Set') renderSet(); }

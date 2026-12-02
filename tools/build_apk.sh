@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 不用 Gradle 的本機建置：aapt → javac → dx → zipalign → apksigner（GitHub Actions 上用 Gradle，結果相同）
-# 需要：ANDROID_JAR=android-34 的 android.jar；aapt、dalvik-exchange、zipalign、apksigner
+# 需要：ANDROID_JAR=android-34 的 android.jar（aapt v1 讀不了 35；targetSdk 仍寫 35）；aapt、dalvik-exchange、zipalign、apksigner
 # 簽章：KS=金鑰檔 KS_PASS=… KEY_ALIAS=… KEY_PASS=…
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="${OUT:-$ROOT/build}"
@@ -10,7 +10,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/cls" "$OUT/gen"
 python3 "$ROOT/web/build.py"
 sed -e "s#<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" *>#<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$PKG\">#" -e "s#\${applicationId}#$PKG#g" "$ROOT/app/src/main/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 aapt package -f -m -J "$OUT/gen" -M "$OUT/AndroidManifest.xml" -S "$ROOT/app/src/main/res" -A "$ROOT/app/src/main/assets" -I "$ANDROID_JAR" \
-  -F "$OUT/unsigned.apk" --min-sdk-version 26 --target-sdk-version 34 --version-code "$CODE" --version-name "$VER"
+  -F "$OUT/unsigned.apk" --min-sdk-version 26 --target-sdk-version 35 --version-code "$CODE" --version-name "$VER"
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$OUT/cls" $(find "$ROOT/app/src/main/java" "$OUT/gen" -name '*.java') 2>&1 | grep -v -E '^(warning|Note|Picked up)|bootstrap|^[0-9]+ warnings?$' || true
 ls "$OUT/cls/${PKG//.//}/MainActivity.class" >/dev/null
 dalvik-exchange --dex --min-sdk-version=26 --output="$OUT/classes.dex" "$OUT/cls" 2>&1 | grep -v 'Picked up' || true

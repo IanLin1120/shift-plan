@@ -6,7 +6,7 @@ root = os.path.join(here, '..')
 ver = os.environ.get('VER') or open(os.path.join(root, 'VERSION')).read().strip()
 cfg = json.load(open(os.path.join(root, 'app.json'), encoding='utf-8'))
 R = lambda *p: open(os.path.join(here, *p), encoding='utf-8').read()
-order = ['a_core', 'b_cal', 'c_shift', 'd_alarm', 'e_todo', 'f_plan', 'g_prog', 'h_update', 'i_guide', 'j_native', 'k_set', 'l_extra', 'z_boot']
+order = ['a_core', 'b_cal', 'c_shift', 'd_alarm', 'e_todo', 'f_plan', 'g_prog', 'h_update', 'i_guide', 'j_native', 'k_set', 'l_extra', 'm_map', 'z_boot']
 gpath = os.path.join(here, 'guide', 'guide.json')
 g = json.load(open(gpath, encoding='utf-8')) if os.path.exists(gpath) else {'v': '0', 'img': {}}
 meta = R('guide', 'meta.json') if os.path.exists(os.path.join(here, 'guide', 'meta.json')) else '{}'
@@ -29,7 +29,7 @@ for d in (dist, assets):
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)
     open(os.path.join(d, 'manifest.webmanifest'), 'w', encoding='utf-8').write(man)
     os.makedirs(os.path.join(d, 'vendor'), exist_ok=True)
-    for v in ['xlsx.js', 'pdf.mjs', 'pdf.worker.mjs']: shutil.copy(os.path.join(here, 'vendor', v), os.path.join(d, 'vendor', v))
+    for v in ['xlsx.js', 'pdf.mjs', 'pdf.worker.mjs', 'maplibre.js', 'maplibre.css']: shutil.copy(os.path.join(here, 'vendor', v), os.path.join(d, 'vendor', v))
     for n in ['icon-192.png', 'icon-512.png']:
         if os.path.exists(os.path.join(here, n)): shutil.copy(os.path.join(here, n), os.path.join(d, n))
     if os.path.exists(gpath): shutil.copy(gpath, os.path.join(d, 'guide.json'))

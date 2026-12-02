@@ -54,10 +54,12 @@ import java.util.Locale;
 /** 日日排程：assets/index.html 以 https://app.local/ 載入 WebView；原生端負責鬧鐘排程、響鈴、勿擾、日曆、語音、更新 */
 public class MainActivity extends Activity {
     static final String HOST = "app.local";
-    static final int REQ_FILE = 11, REQ_NOTIF = 17, REQ_CAL = 18, REQ_RING = 19;
+    static final int REQ_FILE = 11, REQ_NOTIF = 17, REQ_CAL = 18, REQ_RING = 19, REQ_GEO = 20;
+    android.webkit.GeolocationPermissions.Callback geoCb; String geoOrigin;
     static MainActivity cur;
     WebView web; ValueCallback<Uri[]> fileCb; OutputStream saveOut; Uri saveUri; String saveName; String ringId;
     MediaPlayer prev; TextToSpeech tts; boolean ttsReady;
+    android.widget.FrameLayout root;
 
     static File sndDir(Context c) { File d = new File(c.getFilesDir(), "sounds"); d.mkdirs(); return d; }
 
@@ -65,9 +67,14 @@ public class MainActivity extends Activity {
         super.onCreate(b); cur = this; Sched.channels(this);
         getWindow().setStatusBarColor(Color.parseColor("#efe5d3")); getWindow().setNavigationBarColor(Color.parseColor("#efe5d3")); setBarsLight(true);
         web = new WebView(this); web.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.setBackgroundColor(Color.parseColor("#efe5d3")); web.setOverScrollMode(View.OVER_SCROLL_NEVER); setContentView(web);
+        web.setBackgroundColor(Color.parseColor("#efe5d3")); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        /* Android 15 以上一律「滿版到邊」：自己把狀態列、導覽列、鍵盤的高度留出來，畫面才不會被蓋住 */
+        root = new android.widget.FrameLayout(this); root.setBackgroundColor(Color.parseColor("#efe5d3")); root.addView(web); setContentView(root);
+        if (Build.VERSION.SDK_INT >= 35) root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { @Override public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets ins) {
+            android.graphics.Insets bars = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()), ime = ins.getInsets(android.view.WindowInsets.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom)); return android.view.WindowInsets.CONSUMED; } });
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(true);
-        s.setSupportZoom(false); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setSupportZoom(false); s.setTextZoom(100); s.setGeolocationEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new Bridge(), "NB"); web.setWebViewClient(new Client()); web.setWebChromeClient(new Chrome());
         web.loadUrl("https://" + HOST + "/index.html");
         handleOpen(getIntent());
@@ -101,6 +108,11 @@ public class MainActivity extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { Uri u = r.getUrl(); if (HOST.equals(u.getHost())) return false; openExternal(u.toString()); return true; }
     }
     class Chrome extends WebChromeClient {
+        /* 地圖「我的位置」：網頁要定位時，向使用者要定位權限 */
+        @Override public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback cb) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) { cb.invoke(origin, true, false); return; }
+            geoCb = cb; geoOrigin = origin; requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_GEO);
+        }
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
             if (fileCb != null) fileCb.onReceiveValue(null); fileCb = cb;
             String type = "*/*"; String[] acc = p.getAcceptTypes(); ArrayList<String> mimes = new ArrayList<String>();
@@ -112,7 +124,9 @@ public class MainActivity extends Activity {
             return true;
         }
     }
-    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) { emit("perm", "{}"); }
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == REQ_GEO && geoCb != null) { boolean ok = false; for (int r : res) if (r == PackageManager.PERMISSION_GRANTED) ok = true; geoCb.invoke(geoOrigin, ok, false); geoCb = null; }
+        emit("perm", "{}"); }
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (req == REQ_RING) { String id = ringId; ringId = null; Uri u = res == RESULT_OK && data != null ? (Uri) data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI) : null;
             String name = ""; try { if (u != null) name = RingtoneManager.getRingtone(this, u).getTitle(this); } catch (Throwable e) { }
@@ -135,10 +149,27 @@ public class MainActivity extends Activity {
         /* ---------- 排程 ---------- */
         @JavascriptInterface public String schedSet(String json) { Sched.set(MainActivity.this, json); return "ok"; }
         @JavascriptInterface public String schedInfo() { try { JSONObject o = new JSONObject(); o.put("count", Sched.sp(MainActivity.this).getInt("count", 0)); o.put("next", Sched.sp(MainActivity.this).getLong("next", 0)); return o.toString(); } catch (Exception e) { return "{}"; } }
-        @JavascriptInterface public void testAlarm(String json) { try { JSONObject t = new JSONObject(json); t.put("id", "test_" + System.currentTimeMillis()); t.put("at", System.currentTimeMillis() + 3000); Sched.addLocal(MainActivity.this, t); } catch (Exception e) { } }
+        @JavascriptInterface public void testAlarm(String json) { try { JSONObject t = new JSONObject(json); long now = System.currentTimeMillis(); t.put("id", "test_" + now); if (t.optLong("at") < now + 1000 || t.optLong("at") > now + 60000) t.put("at", now + 3000); Sched.addLocal(MainActivity.this, t); } catch (Exception e) { } }
+        /** 原生連線（不受瀏覽器 CORS 限制）；完成後呼叫 window.__nbHttp(id, status, text)，status=0 代表連線失敗 */
+        @JavascriptInterface public void http(final String id, final String method, final String url, final String headersJson, final String body, final int timeoutMs) {
+            new Thread(new Runnable() { public void run() {
+                int status = 0; String text = ""; java.net.HttpURLConnection c = null;
+                try { if (!url.startsWith("https://")) throw new Exception("https only");
+                    c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection(); c.setConnectTimeout(20000); c.setReadTimeout(Math.max(10000, timeoutMs)); c.setRequestMethod(method);
+                    c.setRequestProperty("User-Agent", "ShiftPlan/" + version() + " (Android)");
+                    JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson); java.util.Iterator<String> it = h.keys(); while (it.hasNext()) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
+                    if (body != null && !body.isEmpty() && !"GET".equals(method)) { c.setDoOutput(true); java.io.OutputStream o = c.getOutputStream(); o.write(body.getBytes("UTF-8")); o.close(); }
+                    status = c.getResponseCode(); InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); if (in != null) { byte[] buf = new byte[16384]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); in.close(); } text = bo.toString("UTF-8");
+                } catch (Exception e) { status = 0; text = String.valueOf(e.getMessage()); } finally { if (c != null) c.disconnect(); }
+                js("window.__nbHttp&&window.__nbHttp(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text) + ")");
+            } }).start(); }
+        @JavascriptInterface public String notifCheck() { return Sched.check(MainActivity.this); }
+        @JavascriptInterface public void openChannel(String id) { try { Intent i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, id); startActivity(i); } catch (Throwable e) { try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Throwable t) { } } }
         @JavascriptInterface public String actTake() { String s = Sched.sp(MainActivity.this).getString("acts", "[]"); Sched.sp(MainActivity.this).edit().putString("acts", "[]").apply(); return s; }
         /* ---------- 睡眠模式（勿擾） ---------- */
         @JavascriptInterface public boolean dndState() { return Dnd.isOn(MainActivity.this) && Sched.sp(MainActivity.this).getBoolean("sleepOwned", false); }
+        @JavascriptInterface public String sleepInfo() { try { JSONObject o = new JSONObject(); o.put("sdk", Build.VERSION.SDK_INT); o.put("target", getApplicationInfo().targetSdkVersion); o.put("zen", Dnd.grayNative()); o.put("last", Sched.sp(MainActivity.this).getString("sleepWay", "")); o.put("brand", Build.MANUFACTURER); return o.toString(); } catch (Exception e) { return "{}"; } }
         @JavascriptInterface public void sleepCfg(String json) { Sched.sp(MainActivity.this).edit().putString("sleepCfg", json).apply(); }
         /* 換桌面上的名稱＋圖示：啟用對應的 activity-alias（L名稱_圖示），停用其他的 */
         @JavascriptInterface public void setLauncher(final int n, final int ic) { runOnUiThread(new Runnable() { public void run() { try {
@@ -245,7 +276,7 @@ public class MainActivity extends Activity {
                 return true; } catch (Throwable t) { return false; } }
         @JavascriptInterface public void copy(String t) { ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", t)); }
         @JavascriptInterface public String paste() { try { ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE); if (cm == null || !cm.hasPrimaryClip()) return ""; CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this); return t == null ? "" : t.toString(); } catch (Exception e) { return ""; } }
-        @JavascriptInterface public void setBars(final String color, final boolean light) { runOnUiThread(new Runnable() { public void run() { try { int c = Color.parseColor(color); getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c); web.setBackgroundColor(c); setBarsLight(light); } catch (Exception e) { } } }); }
+        @JavascriptInterface public void setBars(final String color, final boolean light) { runOnUiThread(new Runnable() { public void run() { try { int c = Color.parseColor(color); getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c); web.setBackgroundColor(c); if (root != null) root.setBackgroundColor(c); setBarsLight(light); } catch (Exception e) { } } }); }
         @JavascriptInterface public synchronized boolean saveBegin(String name, String mime) {
             try { if (saveOut != null) { try { saveOut.close(); } catch (Exception e) { } saveOut = null; } saveName = name;
                 if (Build.VERSION.SDK_INT >= 29) { ContentValues cv = new ContentValues(); cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name); cv.put(MediaStore.MediaColumns.MIME_TYPE, mime); cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS); cv.put(MediaStore.MediaColumns.IS_PENDING, 1);

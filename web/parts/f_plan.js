@@ -101,7 +101,7 @@ function evSheet(x) { const sh = sheet({title: '📱 手機日曆'}); sh.body.in
 function editPlan(src, day, occK, startT) { return new Promise(res => { const isNew = !src; const p = src ? JSON.parse(JSON.stringify(src)) : {id: 'p' + uid(), title: '', kind: 'work', color: '', date: day || ymd(new Date()), end: '', allDay: false, start: startT || '09:00', stop: startT ? String(Math.min(23, +startT.slice(0, 2) + 1)).padStart(2, '0') + startT.slice(2) : '10:00', rep: {type: 'none', until: ''}, remind: [10], rmode: ['notif'], type: 'list', items: [], text: '', loc: '', room: '', ntype: 'list', nitems: [], ntext: '', ex: {}, t: Date.now()};
   let saved = false, why = ''; const sh = sheet({title: isNew ? '新增計劃' : '編輯計劃', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="cal">📱 日曆</button>'}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { res(saved); }});
   const draw = () => { const r = p.rep || {type: 'none'};
-    sh.body.innerHTML = `<div class="field"><label>標題</label><input id="plTi" value="${esc(p.title)}" placeholder="例如：週會、讀第 3 章、HPLC 校正"></div>
+    sh.body.innerHTML = `<div class="field"><label>標題</label><input id="plTi" value="${esc(p.title)}" placeholder="例如：週會、讀第 3 章、看牙醫"></div>
       <div class="chipRow">${KINDS.map(([id, ic, n, c]) => `<button class="chip ${p.kind === id ? 'on' : ''}" data-kd="${id}" style="--kc:${c}">${ic} ${n}</button>`).join('')}</div>
       <div class="fld2" style="margin-top:.7rem"><button class="tpBtn" data-a="date"><small>${p.end ? '開始日' : '日期'}</small><b>${dayLabel(p.date)}</b></button><button class="tpBtn" data-a="end"><small>結束日（跨天才填）</small><b>${p.end ? dayLabel(p.end) : '同一天'}</b></button></div>
       <div class="setR card"><div class="t"><b>整天</b></div><button class="sw2 ${p.allDay ? 'on' : ''}" data-a="allDay"></button></div>
@@ -109,12 +109,13 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
       <div class="setR card col"><div class="t"><b>重複</b></div><div class="seg grid3" data-seg="rep">${REPS.map(([v, n]) => `<button data-v="${v}" class="${r.type === v ? 'on' : ''}">${n}</button>`).join('')}</div>${r.type !== 'none' ? `<button class="btn sm" data-a="until" style="margin-top:.5rem">重複到：${r.until ? dayLabel(r.until) : '不限'}</button>` : ''}</div>
       <div class="h3">🔔 提醒</div><div class="chipRow">${REMS.map(([m, n]) => `<button class="chip ${(p.remind || []).includes(m) ? 'on' : ''}" data-rm="${m}">${n}</button>`).join('')}</div>
       ${(p.remind || []).length ? `<div class="modeG sm">${MODES.map(([id, ic, n, d]) => { const on = (p.rmode || []).includes(id), bl = modeBlocked(p.rmode || [], id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-md="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div><div class="small" style="${why ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${why || '提醒方式：' + modeTxt(p.rmode)}</div>` : ''}
-      <div class="h3">📍 地點・會議室</div><div class="fld2"><div class="field"><label>會議室</label><input id="plRm" value="${esc(p.room)}" placeholder="例如：3F 大會議室"></div><div class="field"><label>地點</label><input id="plLo" value="${esc(p.loc)}" placeholder="地址或地點名稱"></div></div>
-      ${p.loc ? `<button class="btn sm" data-a="map">🗺️ 在地圖上看「${esc(p.loc.slice(0, 14))}」</button>` : ''}
+      <div class="h3">📍 地點・會議室</div><div class="field"><label>會議室</label><input id="plRm" value="${esc(p.room)}" placeholder="例如：3F 大會議室"></div>
+      <div class="field"><label>地點</label><button class="locBtn ${p.loc ? 'has' : ''}" data-a="loc"><span class="gRi">${p.loc ? '📍' : '🗺️'}</span><span class="t"><b>${p.loc ? esc(p.loc) : '選擇地點'}</b><small>${p.loc ? esc(p.addr || (p.lat != null ? '已標在地圖上' : '只有文字（沒有標在地圖上）')) : '用地圖搜尋店名、公司或地址'}</small></span><span class="chev">›</span></button>
+      ${p.loc ? `<div class="locActs"><button class="btn sm" data-a="nav">🧭 導航</button><button class="btn sm" data-a="map">🗺️ Google 地圖</button><button class="btn sm" data-a="locX">✕ 清除</button></div>` : ''}</div>
       <div class="h3">📋 內容</div><div class="seg" data-seg="type"><button data-v="list" class="${p.type === 'list' ? 'on' : ''}">☑️ 條列清單</button><button data-v="text" class="${p.type === 'text' ? 'on' : ''}">📝 自行輸入</button></div>
       ${p.type === 'list' ? listEditor('it', p.items, '新增一項（議程、要讀的章節…）') : `<textarea id="plTx" rows="5" placeholder="內容…" style="margin-top:.6rem">${esc(p.text)}</textarea>`}
       <div class="h3">⚠️ 注意事項</div><div class="seg" data-seg="ntype"><button data-v="list" class="${p.ntype === 'list' ? 'on' : ''}">☑️ 條列清單</button><button data-v="text" class="${p.ntype === 'text' ? 'on' : ''}">📝 自行輸入</button></div>
-      ${p.ntype === 'list' ? listEditor('nt', p.nitems, '例如：帶筆電、穿無塵衣') : `<textarea id="plNx" rows="4" placeholder="注意事項…" style="margin-top:.6rem">${esc(p.ntext)}</textarea>`}
+      ${p.ntype === 'list' ? listEditor('nt', p.nitems, '例如：帶筆電、帶名片') : `<textarea id="plNx" rows="4" placeholder="注意事項…" style="margin-top:.6rem">${esc(p.ntext)}</textarea>`}
       ${!isNew && occK && (p.rep || {}).type !== 'none' ? `<button class="btn block danger" data-a="skipOcc" style="margin-top:1rem">只刪除 ${dayLabel(occK)} 這一次</button>` : ''}`;
     bindList(sh.body, 'it', p.items, () => { sync(); draw(); }); bindList(sh.body, 'nt', p.nitems, () => { sync(); draw(); }); };
   const sync = () => { const g = id => $(id, sh.body); if (g('#plTi')) p.title = g('#plTi').value.trim(); if (g('#plRm')) p.room = g('#plRm').value.trim(); if (g('#plLo')) p.loc = g('#plLo').value.trim(); if (g('#plTx')) p.text = g('#plTx').value; if (g('#plNx')) p.ntext = g('#plNx').value; };
@@ -126,14 +127,16 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
     else if (d.a === 'date') { const k = await datePick(p.date); if (k) { p.date = k; if (p.end && p.end < k) p.end = ''; } } else if (d.a === 'end') { const k = await datePick(p.end || p.date); if (k) p.end = k > p.date ? k : ''; }
     else if (d.a === 'allDay') p.allDay = !p.allDay; else if (d.a === 'start' || d.a === 'stop') { const v = await timePick(p[d.a]); if (v != null) p[d.a] = v; }
     else if (d.a === 'until') { const k = await datePick(p.rep.until || p.date); p.rep.until = k && k >= p.date ? k : ''; }
-    else if (d.a === 'map') { openUrl('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.loc)); return; }
+    else if (d.a === 'map') { openUrl(gmUrl(p)); return; } else if (d.a === 'nav') { openUrl(navUrl(p)); return; }
+    else if (d.a === 'loc') { sync(); const r = await locPick(p); if (r === undefined) return; Object.assign(p, r); }
+    else if (d.a === 'locX') { Object.assign(p, {loc: '', addr: '', lat: null, lon: null, gid: ''}); }
     else if (d.a === 'skipOcc') { const o = DB.plans.find(x => x.id === p.id); if (o) { (o.ex = o.ex || {})[occK] = 1; savePlans(); saved = true; sh.close(); toast('已刪除 ' + dayLabel(occK) + ' 這一次'); } return; }
     else return; draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync();
     if (b.dataset.a === 'del') { if (!await ask(`刪除「${p.title || '這個計劃'}」${(p.rep || {}).type !== 'none' ? '（包含所有重複）' : ''}？`, '刪除', true)) return; const i = DB.plans.findIndex(x => x.id === p.id), old = DB.plans.splice(i, 1)[0]; savePlans(); saved = true; sh.close(); toastUndo('已刪除計劃', () => { DB.plans.push(old); savePlans(); renderPlan(); }); return; }
     if (b.dataset.a === 'cal') { toPhoneCal(p); return; }
     if (!p.title) { toast('請輸入標題'); return; } if (!p.allDay && p.start && p.stop && p.stop <= p.start && !p.end) { if (!await ask('結束時間比開始早，要當成跨到隔天嗎？', '是，跨到隔天')) return; const x = ymdDate(p.date); x.setDate(x.getDate() + 1); p.end = ymd(x); }
-    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); }); }); }
+    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); if ((p.remind || []).length) needNotif(); }); }); }
 /* 加到手機日曆（App：系統的新增行程畫面；網頁：Google 日曆網頁） */
 function toPhoneCal(p) { const b = p.allDay ? ymdDate(p.date) : new Date(p.date + 'T' + (p.start || '09:00') + ':00'), e = p.allDay ? (() => { const x = ymdDate(p.end || p.date); x.setDate(x.getDate() + 1); return x; })() : new Date((p.end || p.date) + 'T' + (p.stop || p.start || '10:00') + ':00');
   const desc = [p.type === 'list' ? (p.items || []).map(i => '・' + i.t).join('\n') : p.text, p.ntype === 'list' ? (p.nitems || []).map(i => '⚠️ ' + i.t).join('\n') : p.ntext].filter(Boolean).join('\n\n'), loc = [p.room, p.loc].filter(Boolean).join('・');

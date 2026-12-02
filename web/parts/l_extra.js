@@ -62,3 +62,33 @@ async function impClaude() {
         sent = true; } catch (e2) { toast('❌ ' + e2.message, 3500); } render(); } });
   sh.foot.onclick = async () => { const map = parseShiftText($('#clT', sh.body).value); if (!Object.keys(map).length) return; const unk = [...new Set(Object.values(map).filter(v => !codeToType(v)))]; sh.close(); await impApply(map, unk); };
 }
+
+/* ---------- 通知檢查：權限、頻道、下一個提醒、最後一次提醒，加上 5 秒後測試 ---------- */
+const CH_NAMES = {alarm2: '鬧鐘', remind_snd: '通知（響鈴）', remind_vib: '震動＋通知', remind_full: '全螢幕提醒'};
+function notifCheck() { return new Promise(res => { const sh = sheet({title: '🩺 通知檢查', full: true, onClose() { clearInterval(tk); res(); }}); let tk = null;
+  const fmt = t => t ? new Date(t).toLocaleString('zh-TW', {hour12: false, month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit'}) : '—';
+  const draw = () => { let c = {}; try { c = IS_APP && NB.notifCheck ? JSON.parse(NB.notifCheck()) : {}; } catch (e) {}
+    const p = permState() || {}, L = [];
+    const line = (ok, t, s, btn) => `<div class="setR card"><span class="gRi">${ok ? '✅' : '⚠️'}</span><div class="t"><b>${t}</b><small>${s}</small></div>${btn || ''}</div>`;
+    if (!IS_APP) L.push('<div class="callout">網頁版只有開著頁面時會提醒，請安裝 Android App。</div>');
+    else {
+      L.push(line(c.notif !== false, '通知權限', c.notif === false ? '<b style="color:var(--danger)">關閉中：代辦、計劃、進度的通知全部不會出現</b>' : '已允許', c.notif === false ? '<button class="btn sm pri" data-p="notif">開啟</button>' : ''));
+      Object.entries(c.ch || {}).forEach(([id, im]) => { if (im === 0) L.push(line(false, '「' + (CH_NAMES[id] || id) + '」被關掉了', '這一類通知被你在系統設定裡關閉', `<button class="btn sm pri" data-ch="${id}">開啟</button>`)); });
+      L.push(line(c.exact !== false, '精確鬧鐘', c.exact === false ? '沒開會被系統延後' : '已允許', c.exact === false ? '<button class="btn sm pri" data-p="exact">開啟</button>' : ''));
+      L.push(line(!!p.battery, '不限制電池用量', p.battery ? '已允許' : '建議開啟，避免省電把提醒擋掉', p.battery ? '' : '<button class="btn sm pri" data-p="battery">開啟</button>'));
+      L.push(`<div class="h3" style="margin-top:.8rem">排程狀態</div>
+        <div class="setR card"><span class="gRi">🔔</span><div class="t"><b>下一個代辦／計劃／進度提醒</b><small>${fmt(c.nextR)}</small></div></div>
+        <div class="setR card"><span class="gRi">⏰</span><div class="t"><b>下一個鬧鐘</b><small>${fmt(c.nextA)}</small></div></div>
+        <div class="setR card"><span class="gRi">🕘</span><div class="t"><b>最後一次提醒</b><small>${c.last && c.last.at ? fmt(c.last.at) + '・' + esc(c.last.title || '') + (c.last.err ? '<br><b style="color:var(--danger)">沒顯示：' + esc(c.last.err) + '</b>' : '・已送出') : '還沒有提醒過'}</small></div></div>`);
+      if (/xiaomi|redmi|oppo|realme|vivo|huawei|honor|oneplus|samsung/i.test(c.brand || '')) L.push(`<div class="callout">${esc(c.brand)} 手機：請到「系統的 App 設定」允許<b>自動啟動／背景執行</b>，${/samsung/i.test(c.brand) ? '並在「電池 → 背景使用限制」把本 App 從「深度休眠」移除，' : ''}否則 App 被清掉後提醒可能不會出現。<br><button class="btn sm" data-p="app" style="margin-top:.4rem">開啟 App 設定</button></div>`);
+    }
+    L.push(`<div class="h3" style="margin-top:.8rem">5 秒後測試（可以先關螢幕）</div><div class="spk c3"><button data-t="notif"><span>🔔 通知</span></button><button data-t="vibn"><span>📳 震動</span></button><button data-t="full"><span>🖥️ 全螢幕</span></button></div>`);
+    sh.body.innerHTML = L.join(''); };
+  draw(); tk = setInterval(draw, 4000);
+  sh.body.onclick = e => { const b = e.target.closest('[data-p],[data-ch],[data-t]'); if (!b) return; buzz(12);
+    if (b.dataset.p) NB.permAsk(b.dataset.p); else if (b.dataset.ch) NB.openChannel(b.dataset.ch);
+    else { const m = b.dataset.t, at = Date.now() + 5000; const t = {id: 'test_' + at, ref: 'test', at, kind: 'todo', title: '🧪 測試提醒', body: '看到這則就代表提醒正常', modes: m === 'full' ? ['notif', 'full'] : [m], time: new Date(at).toTimeString().slice(0, 5), sound: sndSpec(S.todoSound)};
+      if (IS_APP && NB.testAlarm) { NB.testAlarm(JSON.stringify(t)); toast('🧪 5 秒後提醒'); } else { setTimeout(() => Web.fire(t), 5000); toast('🧪 5 秒後提醒（網頁版）'); } } }; }); }
+/* 存代辦／計劃時，通知權限關著就提醒去開（不然根本不會跳） */
+function needNotif() { if (!IS_APP) return; const p = permState(); if (!p || p.notif !== false) return;
+  setTimeout(async () => { if (await ask('⚠️ 手機的通知權限是關閉的，提醒不會跳出來。\n要現在開啟嗎？', '開啟通知')) NB.permAsk('notif'); }, 300); }

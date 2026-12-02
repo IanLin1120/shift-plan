@@ -28,6 +28,18 @@ public class AlarmService extends Service {
     static JSONObject curTrig;
     MediaPlayer mp; Vibrator vib; PowerManager.WakeLock wl; final Handler h = new Handler(Looper.getMainLooper()); float vol = 1f;
 
+    static final int NID_RING = 3;
+    /** 正在用手機：螢幕亮著而且沒有鎖定 */
+    static boolean inUse(Context c) {
+        try { PowerManager pm = (PowerManager) c.getSystemService(POWER_SERVICE); android.app.KeyguardManager km = (android.app.KeyguardManager) c.getSystemService(KEYGUARD_SERVICE);
+            return pm.isInteractive() && (km == null || !km.isKeyguardLocked()); } catch (Throwable e) { return false; }
+    }
+    void notifyRing(Notification.Builder b) { try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NID_RING, b.build()); } catch (Throwable e) { } }
+    /** 從上方卡片點進去：改成滿版畫面 */
+    static void openFull(Context c) {
+        JSONObject t = curTrig; if (t == null) return; RingBanner.hide(c);
+        try { c.startActivity(new Intent(c, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("trig", t.toString())); } catch (Throwable e) { }
+    }
     static void start(Context c, JSONObject t) {
         Intent i = new Intent(c, AlarmService.class).putExtra("trig", t.toString());
         if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
@@ -56,12 +68,19 @@ public class AlarmService extends Service {
         PendingIntent fp = PendingIntent.getActivity(this, 11, fi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent sn = PendingIntent.getService(this, 12, new Intent(this, AlarmService.class).setAction(A_SNOOZE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent st = PendingIntent.getService(this, 13, new Intent(this, AlarmService.class).setAction(A_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        /* 前景服務本身的通知（安靜、不跳出）＋另一則「響鈴通知」：
+           螢幕關著／鎖定時直接滿版；正在用手機時只跳出通知（系統會一直掛在上方），把它往上滑掉＝關閉鬧鐘 */
+        Notification.Builder fg = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, Sched.CH_RUN) : new Notification.Builder(this);
+        fg.setSmallIcon(R.drawable.ic_stat).setContentTitle("鬧鐘響鈴中").setContentText(t.optString("time") + "  " + t.optString("title")).setContentIntent(fp).setOngoing(true)
+            .addAction(new Notification.Action.Builder(null, "關閉", st).build());
+        startForeground(1, fg.build());
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, Sched.CH_ALARM) : new Notification.Builder(this);
-        b.setSmallIcon(R.drawable.ic_stat).setContentTitle(t.optString("time") + "  " + t.optString("title")).setContentText(t.optString("body")).setCategory(Notification.CATEGORY_ALARM)
-            .setFullScreenIntent(fp, true).setContentIntent(fp).setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC)
+        b.setSmallIcon(R.drawable.ic_stat).setContentTitle(t.optString("time") + "  " + t.optString("title")).setContentText("把這則通知滑掉＝關閉鬧鐘").setCategory(Notification.CATEGORY_ALARM)
+            .setFullScreenIntent(fp, true).setContentIntent(fp).setDeleteIntent(st).setAutoCancel(false).setOngoing(false).setVisibility(Notification.VISIBILITY_PUBLIC).setPriority(Notification.PRIORITY_MAX)
             .addAction(new Notification.Action.Builder(null, "😴 小睡 " + t.optInt("snooze", 5) + " 分", sn).build()).addAction(new Notification.Action.Builder(null, "關閉", st).build());
-        startForeground(1, b.build());
-        try { startActivity(fi); } catch (Throwable e) { }
+        boolean full = !inUse(this) || "full".equals(t.optString("show"));
+        if (full) { notifyRing(b); try { startActivity(fi); } catch (Throwable e) { } }
+        else if (!RingBanner.show(this, t)) notifyRing(b);   /* 沒有「顯示在上層」權限：改用系統通知（滑掉＝關閉） */
         play(t.optString("sound"), t.optBoolean("ramp"), true, AudioAttributes.USAGE_ALARM);
         if (t.optBoolean("vib", true)) { try { vib = (Vibrator) getSystemService(VIBRATOR_SERVICE); long[] p = {0, 900, 700}; if (Build.VERSION.SDK_INT >= 26) vib.vibrate(VibrationEffect.createWaveform(p, 0)); else vib.vibrate(p, 0); } catch (Throwable e) { } }
         h.postDelayed(new Runnable() { public void run() { handle(A_SNOOZE); } }, Math.max(1, t.optInt("ring", 10)) * 60000L);
@@ -81,7 +100,7 @@ public class AlarmService extends Service {
         } catch (Throwable e) { }
     }
     void stopSound() { h.removeCallbacksAndMessages(null); try { if (mp != null) { mp.stop(); mp.release(); } } catch (Throwable e) { } mp = null; try { if (vib != null) vib.cancel(); } catch (Throwable e) { } }
-    void finish() { stopSound(); curTrig = null; cur = null; try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) { } AlarmActivity.closeAll(); stopForeground(true); stopSelf(); }
+    void finish() { stopSound(); curTrig = null; cur = null; try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) { } AlarmActivity.closeAll(); RingBanner.hide(this); try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NID_RING); } catch (Throwable e) { } stopForeground(true); stopSelf(); }
     @Override public void onDestroy() { stopSound(); if (cur == this) cur = null; super.onDestroy(); }
 
     /* 全螢幕提醒（代辦）的提示音：播放通知音約 20 秒 */

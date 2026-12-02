@@ -23,6 +23,8 @@ function renderSet() {
     <button class="setR" data-a="todoSnd" style="width:100%;text-align:left"><div class="t"><b>代辦／計劃的通知音</b><small>${esc(S.todoSound ? sndName(S.todoSound) : '系統通知音')}</small></div><span class="chev">›</span></button>
     <div class="setR col"><div class="t"><b>預設小睡間隔</b></div>${seg('snoozeMin', [[3, '3'], [5, '5'], [10, '10'], [15, '15'], [20, '20 分']], S.snoozeMin)}</div>
     <div class="setR col"><div class="t"><b>沒按的話響多久</b><small>時間到自動小睡</small></div>${seg('ringMin', [[1, '1'], [5, '5'], [10, '10'], [20, '20'], [30, '30 分']], S.ringMin)}</div>
+    <div class="setR col"><div class="t"><b>關閉鬧鐘的方式</b><small>小睡一律用按鈕</small></div>${seg('ringDismiss', [['btn', '按「關閉」按鈕'], ['swipe', '向上滑動關閉']], S.ringDismiss || 'btn')}</div>
+    <div class="setR col"><div class="t"><b>正在用手機時</b><small>螢幕關著一律滿版。跳出通知時，往上滑掉＝關閉${IS_APP && (permState() || {}).overlay === false && (S.ringShow || 'auto') === 'auto' ? '<br><b style="color:var(--danger)">⚠️ 請到「權限」開啟「顯示在其他 App 上層」</b>' : ''}</small></div>${seg('ringShow', [['auto', '跳出通知'], ['full', '一樣滿版']], S.ringShow || 'auto')}</div>
     <div class="setR"><div class="t"><b>音量漸強</b></div>${sw('ramp', S.ramp)}</div><div class="setR"><div class="t"><b>鬧鐘震動</b></div>${sw('alarmVib', S.alarmVib !== false)}</div>
     ${row('quick', '⚡', '快速開關', '通知列、控制中心、桌面小工具')}${row('acats', '🗂️', '鬧鐘分類', DB.acats.map(c => c.icon + c.name).join('、'))}${row('sleep', '🌙', '睡眠模式', Sleep.desc())}</div></div>
   <div class="setG"><h3>進度追蹤</h3><div class="setC">
@@ -31,6 +33,7 @@ function renderSet() {
   <div class="setG"><h3>手機日曆・Google 日曆</h3><div class="setC">${row('cal', '📱', '連動手機日曆', IS_APP ? (S.calSync ? '已開啟・計劃頁會顯示手機上的行程' : '讀取手機上的日曆（含 Google 日曆）') : '安裝 App 後可以讀取')}
     <div class="setR col"><div class="t"><b>一週從哪天開始</b></div>${seg('wkStart', [[0, '週日'], [1, '週一']], S.wkStart || 0)}</div></div></div>
   <div class="setG"><h3>權限與手機設定</h3><div class="setC">
+    ${row('ncheck', '🩺', '通知檢查', '代辦、計劃、進度沒跳通知時，按這裡找原因並測試')}
     ${IS_APP ? PERMS.map(([k, ic, n, d, api]) => { const ok = ps ? ps[k] : null; return `<div class="setR pmR"><span class="gRi">${ic}</span><div class="t"><b>${n} <span class="pmS ${ok ? 'ok' : 'no'}">${ok == null ? '—' : ok ? '已允許' : '未允許'}</span></b><small>${d}</small><small class="pmApi">${api}</small></div><button class="btn sm ${ok ? '' : 'pri'}" data-perm="${k}">${ok ? '設定' : '開啟'}</button></div>`; }).join('')
       + row('appSet', '📲', '系統的 App 設定', '自啟動、背景執行（小米、OPPO、華為等手機要另外允許）')
       + `<div class="setR"><div class="t"><b>手機排程狀態</b><small id="schInfo">${(() => { try { const i = JSON.parse(NB.schedInfo()); return `已排 ${i.count} 個提醒・下一個 ${i.next ? whenTxt(i.next) : '無'}`; } catch (e) { return ''; } })()}</small></div><button class="btn sm" data-a="resync">重新排程</button></div>`
@@ -42,6 +45,7 @@ function renderSet() {
     <div class="setR col"><div class="t"><b>重點顏色</b><small>底色維持大地色系，只換按鈕與標題的顏色</small></div><div class="pal">${Object.keys(PALETTES).map(k => `<button data-pal="${k}" class="${S.palette === k ? 'on' : ''}"><i style="--c:${dark ? PALETTES[k].sd : PALETTES[k].sw}"></i>${PALETTES[k].name}</button>`).join('')}</div></div>
     <div class="setR"><div class="t"><b style="white-space:nowrap">介面大小</b></div>${seg('scale', [[90, '小'], [100, '標準'], [112, '大'], [125, '特大']], S.scale)}</div>
     <div class="setR col"><div class="t"><b>震動回饋強度</b><small>所有按鈕、切換、拖曳都會震動</small></div>${seg('hapLv', [[0, '關閉'], [1, '弱'], [2, '中'], [3, '強']], S.haptic === false ? 0 : S.hapLv)}</div></div></div>
+  <div class="setG"><h3>地圖</h3><div class="setC">${row('gkey', '🗺️', 'Google 地圖搜尋金鑰', S.gkey ? '✅ 已設定・選地點用 Google 地圖搜尋' : '未設定・目前用 OpenStreetMap（可和日日帳本共用金鑰）')}</div></div>
   <div class="setG"><h3>AI 金鑰（Gemini）</h3><div class="setC">
     <div class="setR col"><div class="t"><small>用在：照片／PDF 班表辨識、AI 語音鈴聲。免費申請，不用信用卡。</small></div>
       <div class="keyBox"><input id="sA" type="password" value="${esc(S.aikey)}" placeholder="貼上 API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeA">顯示</button></div>
@@ -57,7 +61,7 @@ function initSet() {
   box.addEventListener('change', e => { const t = e.target; if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } else if (t.id === 'sTm') { S.ttsModel = t.value; saveS(); } });
   box.addEventListener('input', e => { if (e.target.id === 'sA') { S.aikey = e.target.value.trim(); saveS(); } });
   box.addEventListener('click', async e => {
-    const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = ['scale', 'hapLv', 'snoozeMin', 'ringMin', 'wkStart'].includes(k) ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } saveS(); applyTheme(); renderSet(); dataChanged(); return; }
+    const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = ['scale', 'hapLv', 'snoozeMin', 'ringMin', 'wkStart'].includes(k) ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } if (k === 'ringShow' && S.ringShow === 'auto' && IS_APP) { const p = permState(); if (p && !p.overlay) setTimeout(async () => { if (await ask('跳出上方卡片需要「顯示在其他 App 上層」權限。\n沒有這個權限時，會改用一般通知（往旁邊滑掉＝關閉）。\n要前往開啟嗎？', '前往開啟')) NB.permAsk('overlay'); }, 200); } saveS(); applyTheme(); renderSet(); dataChanged(); return; }
     const pal = e.target.closest('[data-pal]'); if (pal) { S.palette = pal.dataset.pal; saveS(); applyTheme(); renderSet(); return; }
     const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw, cur = k === 'alarmVib' || k === 'progOn' ? S[k] !== false : !!S[k]; S[k] = !cur; saveS(); sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]); dataChanged(); return; }
     const pm = e.target.closest('[data-perm]'); if (pm) { if (pm.dataset.perm === 'notif' && !IS_APP) { webNotif(); return; } NB.permAsk(pm.dataset.perm); setTimeout(renderSet, 1500); return; }
@@ -66,7 +70,7 @@ function initSet() {
     else if (a === 'holUpd') { b.textContent = '更新中…'; await holUpdate(true); renderSet(); }
     else if (a === 'defSnd') { const s = await soundSheet(S.defSound, '起床囉'); if (s !== undefined) { S.defSound = s && s.k !== 'def' ? s : null; saveS(); dataChanged(); renderSet(); } }
     else if (a === 'todoSnd') { const s = await soundSheet(S.todoSound, '提醒你，該做事了'); if (s !== undefined) { S.todoSound = s && s.k !== 'def' ? s : null; saveS(); dataChanged(); renderSet(); } }
-    else if (a === 'acats') { await acatManage(); renderSet(); } else if (a === 'brand') await brandSheet(); else if (a === 'quick') await quickSheet(); else if (a === 'sleep') { await Sleep.settings(); renderSet(); }
+    else if (a === 'acats') { await acatManage(); renderSet(); } else if (a === 'brand') await brandSheet(); else if (a === 'quick') await quickSheet(); else if (a === 'ncheck') { await notifCheck(); renderSet(); } else if (a === 'gkey') { await gKeySheet(); renderSet(); } else if (a === 'sleep') { await Sleep.settings(); renderSet(); }
     else if (a === 'progAt') { const v = await timePick(S.progCheck || '21:00'); if (v) { S.progCheck = v; saveS(); dataChanged(); renderSet(); } }
     else if (a === 'cal') calSettings(); else if (a === 'appSet') NB.permAsk('app'); else if (a === 'resync') { syncSched(); setTimeout(renderSet, 300); toast('🔁 已重新排程'); } else if (a === 'webNotif') webNotif();
     else if (a === 'eyeA') { const i = $('#sA'); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? '顯示' : '隱藏'; }

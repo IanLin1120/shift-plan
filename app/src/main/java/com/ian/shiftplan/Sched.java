@@ -20,7 +20,7 @@ import org.json.JSONObject;
 
 /** 排程中心：網頁算好的提醒清單存在這裡，用 AlarmManager 排「下一個鬧鐘」和「下一個提醒」；響了之後處理、再排下一個。App 關掉、重開機都會照常響。 */
 final class Sched {
-    static final String P = "sched", CH_ALARM = "alarm2", CH_VIB = "remind_vib", CH_SND = "remind_snd", CH_FULL = "remind_full", CH_INFO = "info";
+    static final String P = "sched", CH_ALARM = "alarm2", CH_VIB = "remind_vib", CH_SND = "remind_snd", CH_FULL = "remind_full", CH_INFO = "info", CH_RUN = "ring_run";
     static final String ACT_FIRE = "com.ian.shiftplan.FIRE", ACT_DO = "com.ian.shiftplan.DO";
     static final int REQ_ALARM = 101, REQ_REM = 102;
     private Sched() { }
@@ -63,7 +63,7 @@ final class Sched {
             if ("alarm".equals(t.optString("kind"))) { if (at < nA) nA = at; } else if (at < nR) nR = at;
         }
         if (live.length() != a.length()) saveTrigs(c, live);
-        sp(c).edit().putInt("count", cnt).putLong("next", Math.min(nA, nR) == Long.MAX_VALUE ? 0 : Math.min(nA, nR)).apply();
+        sp(c).edit().putInt("count", cnt).putLong("next", Math.min(nA, nR) == Long.MAX_VALUE ? 0 : Math.min(nA, nR)).putLong("nextR", nR == Long.MAX_VALUE ? 0 : nR).putLong("nextA", nA == Long.MAX_VALUE ? 0 : nA).apply();
         try {
             PendingIntent pa = firePi(c, REQ_ALARM), pr = firePi(c, REQ_REM);
             am.cancel(pa); am.cancel(pr);
@@ -115,6 +115,7 @@ final class Sched {
         NotificationChannel f = new NotificationChannel(CH_FULL, "全螢幕提醒", NotificationManager.IMPORTANCE_HIGH);
         f.setSound(null, null); f.enableVibration(false); f.setBypassDnd(true); f.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); nm.createNotificationChannel(f);
         NotificationChannel in = new NotificationChannel(CH_INFO, "一般訊息", NotificationManager.IMPORTANCE_DEFAULT); nm.createNotificationChannel(in);
+        NotificationChannel run = new NotificationChannel(CH_RUN, "響鈴中（背景）", NotificationManager.IMPORTANCE_LOW); run.setSound(null, null); run.enableVibration(false); run.setShowBadge(false); nm.createNotificationChannel(run);
     }
 
     static int nid(JSONObject t) { return 2000 + (t.optString("ref", t.optString("id")).hashCode() & 0x3fffffff) % 100000; }
@@ -143,7 +144,7 @@ final class Sched {
             if (!silent) AlarmService.chime(c, t);
             return;
         }
-        if (vib) return;   /* 只震動：不跳通知 */
+        if (vib) { log(c, t, ""); return; }   /* 只震動：不跳通知 */
         Notification.Builder b = builder(c, vibn ? CH_VIB : CH_SND, t);
         post(c, t, b);
     }
@@ -162,7 +163,22 @@ final class Sched {
         return b;
     }
     static void post(Context c, JSONObject t, Notification.Builder b) {
-        try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(nid(t), b.build()); } catch (Throwable e) { }
+        String err = "";
+        try { NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE); if (!nm.areNotificationsEnabled()) err = "通知權限關閉"; nm.notify(nid(t), b.build()); } catch (Throwable e) { err = String.valueOf(e); }
+        log(c, t, err);
+    }
+    /** 記下最後一次提醒（給「通知檢查」看） */
+    static void log(Context c, JSONObject t, String err) {
+        try { JSONObject o = new JSONObject(); o.put("at", System.currentTimeMillis()); o.put("kind", t.optString("kind")); o.put("title", t.optString("title")); o.put("err", err); sp(c).edit().putString("lastRemind", o.toString()).apply(); } catch (Throwable e) { }
+    }
+    /** 通知檢查：權限、各頻道是否被關掉、下一個提醒 */
+    static String check(Context c) {
+        try { channels(c); NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE); JSONObject o = new JSONObject();
+            o.put("notif", nm.areNotificationsEnabled()); o.put("exact", canExact(c));
+            JSONObject ch = new JSONObject(); if (Build.VERSION.SDK_INT >= 26) for (String id : new String[]{CH_ALARM, CH_SND, CH_VIB, CH_FULL}) { NotificationChannel x = nm.getNotificationChannel(id); ch.put(id, x == null ? -1 : x.getImportance()); } o.put("ch", ch);
+            o.put("nextR", sp(c).getLong("nextR", 0)); o.put("nextA", sp(c).getLong("nextA", 0)); o.put("count", sp(c).getInt("count", 0));
+            o.put("last", new JSONObject(sp(c).getString("lastRemind", "{}"))); o.put("brand", Build.MANUFACTURER); o.put("sdk", Build.VERSION.SDK_INT);
+            return o.toString(); } catch (Throwable e) { return "{}"; }
     }
     static void vibrate(Context c, long[] p) {
         try { Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE); if (v == null) return; if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1)); else v.vibrate(p, -1); } catch (Throwable e) { }

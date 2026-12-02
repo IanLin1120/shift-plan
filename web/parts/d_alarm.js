@@ -66,7 +66,7 @@ function initAlarm() {
 /* ---------- 編輯鬧鐘 ---------- */
 function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.parse(JSON.stringify(src)); let saved = false;
   const sh = sheet({title: isNew ? '新增鬧鐘' : '編輯鬧鐘', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="test">🔔 試響</button>'}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { res(saved); }});
-  const seg = (k, L, cur) => `<div class="seg wrapSeg" data-seg="${k}">${L.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const seg = (k, L, cur) => `<div class="seg wrapSeg" style="--c:${L.length <= 4 ? L.length : L.length % 3 ? (L.length % 2 ? L.length : L.length / 2) : 3}" data-seg="${k}">${L.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const draw = () => { const r = a.rule, nx = alarmNext(a, Date.now(), 6, 120);
     sh.body.innerHTML = `<button class="alBig" data-a="time"><b>${a.time}</b><small>${+a.time.slice(0, 2) < 12 ? '上午' : '下午'}・點一下改時間</small></button>
       <div class="field"><label>名稱</label><input id="alLb" value="${esc(a.label)}" placeholder="例如：起床、出門、吃藥"></div>
@@ -145,6 +145,10 @@ function emojiPick(cur) { return new Promise(res => { let v = null; const sh = s
    睡眠模式：開啟手機的「勿擾」；第一個鬧鐘響時或指定時間自動關閉
    （Android 不開放第三方 App 切換數位健康的「就寢模式」，所以用系統的勿擾模式＋鬧鐘例外來做）
    ============================================================ */
+/* 黑白畫面目前用哪種方式（App 回報）：系統就寢模式才會變黑白 */
+function grayNote() { if (!IS_APP) return '安裝 App 後可用'; let i = {}; try { i = JSON.parse(NB.sleepInfo ? NB.sleepInfo() : '{}'); } catch (e) {}
+  if (!i.sdk) return 'Android 15 以上直接支援'; if (i.sdk < 35) return '需要 Android 15 以上（這支是舊版）';
+  return i.last === 'dnd' ? '⚠️ 上次沒成功切成黑白，請確認已給「勿擾權限」' : i.last === 'zen' ? '✅ 已使用系統就寢模式' : 'Android 15 以上直接支援'; }
 const Sleep = {
   state() { let on = !!S.sleepOn; try { if (IS_APP && NB.dndState) on = NB.dndState(); } catch (e) {} return {on}; },
   offAt() { /* 預計關閉時間 */ if (S.sleepOffAt) { const [h, m] = S.sleepOffAt.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d < Date.now()) d.setDate(d.getDate() + 1); return {t: d.getTime(), how: '指定時間'}; }
@@ -158,7 +162,7 @@ const Sleep = {
     const draw = () => { sh.body.innerHTML = `<div class="setR card"><div class="t"><b>第一個鬧鐘響時關閉</b><small>早上被叫醒就恢復通知</small></div><button class="sw2 ${S.sleepOffFirst !== false ? 'on' : ''}" data-a="first"></button></div>
       <div class="setR card"><div class="t"><b>指定時間關閉</b><small>${S.sleepOffAt ? '每天 ' + S.sleepOffAt + '（比第一個鬧鐘優先）' : '不指定'}</small></div><button class="btn sm" data-a="at">${S.sleepOffAt || '設定'}</button></div>
       <div class="setR card"><div class="t"><b>每天自動開啟</b><small>${S.sleepOnAt ? '每天 ' + S.sleepOnAt + ' 自動進入睡眠模式' : '不自動開啟'}</small></div><button class="btn sm" data-a="on">${S.sleepOnAt || '設定'}</button></div>
-      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${IS_APP ? 'Android 15 以上直接支援' : '安裝 App 後可用'}</small></div><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
+      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${grayNote()}</small></div><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
       <div class="setR card"><div class="t"><b>調暗螢幕亮度</b><small>開啟時調到 ${S.sleepDimLv || 10}%，關閉時恢復</small></div><button class="btn sm" data-a="dimLv">${S.sleepDimLv || 10}%</button><button class="sw2 ${S.sleepDim !== false ? 'on' : ''}" data-a="dim"></button></div>
       <div class="callout">睡眠模式會開啟手機的「勿擾」：來電、訊息靜音，但本 App 的鬧鐘一定會響。在 Android 15 以上，會建立系統的「就寢」模式（勿擾＋黑白畫面＋桌布變暗）；舊版本用勿擾模式代替。也可以把「睡眠模式」按鈕加到下拉的快速設定裡。</div>`; };
     draw(); sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a;
@@ -250,9 +254,15 @@ function pcmToWav(b64, rate) { const bin = atob(b64), n = bin.length, buf = new 
 /* ---------- 網頁版的響鈴畫面（App 由原生全螢幕畫面負責；也用來「試響」） ---------- */
 const Ring = {
   show(o) { this.hide(); buzz(60); const w = el(`<div id="ringV"><div class="rgTop"><small>${esc(o.cat || '鬧鐘')}</small><b>${esc(o.time)}</b><span>${esc(o.title || '')}</span></div><div class="rgPulse"><i></i><i></i><i></i><span>${esc(o.icon || '⏰')}</span></div>
-    <div class="rgBtns">${o.snooze ? `<button class="btn" data-a="sn">😴 小睡 ${o.snooze} 分</button>` : ''}<button class="btn pri" data-a="x">${o.todo ? '✅ 完成' : '關閉'}</button></div></div>`); document.body.append(w); requestAnimationFrame(() => w.classList.add('on'));
-    sndPlay(o.sound || {k: 'def'}); const vib = setInterval(() => buzz(200), 1200); this.cur = {w, vib, o};
+    <div class="rgBtns">${o.snooze ? `<button class="btn" data-a="sn">😴 小睡 ${o.snooze} 分</button>` : ''}${!o.todo && S.ringDismiss === 'swipe' ? '' : `<button class="btn pri" data-a="x">${o.todo ? '✅ 完成' : '關閉'}</button>`}</div>${!o.todo && S.ringDismiss === 'swipe' ? '<div class="rgSwipe"><div class="rgKnob"><i>︿</i><b>⏰</b></div><span>向上滑動關閉</span></div>' : ''}</div>`); document.body.append(w); requestAnimationFrame(() => w.classList.add('on'));
+    this.swipe(w, o); sndPlay(o.sound || {k: 'def'}); const vib = setInterval(() => buzz(200), 1200); this.cur = {w, vib, o};
     w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(20); if (b.dataset.a === 'sn' && o.onSnooze) o.onSnooze(); if (b.dataset.a === 'x' && o.onDone) o.onDone(); this.hide(); }; },
+  /* 向上滑動關閉：把圓鈕往上拉超過 1/4 畫面就關閉 */
+  swipe(w, o) { const k = $('.rgKnob', w); if (!k) return; let y0 = null, dy = 0;
+    k.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; k.setPointerCapture(e.pointerId); k.style.transition = 'none'; });
+    k.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.min(0, e.clientY - y0); k.style.transform = `translateY(${dy}px)`; w.style.setProperty('--sw', Math.min(1, -dy / (innerHeight * .25))); });
+    const end = () => { if (y0 == null) return; y0 = null; k.style.transition = ''; if (-dy > innerHeight * .25) { buzz(30); if (o.onDone) o.onDone(); this.hide(); } else { k.style.transform = ''; w.style.setProperty('--sw', 0); } };
+    k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end); },
   hide() { if (!this.cur) return; clearInterval(this.cur.vib); sndStop(); const w = this.cur.w; w.classList.remove('on'); setTimeout(() => w.remove(), 250); this.cur = null; },
   test(a) { const c = acatOf(a.cat); if (IS_APP && NB.testAlarm) { NB.testAlarm(JSON.stringify(trigFromAlarm(a, Date.now() + 3000))); toast('🔔 3 秒後試響（可以先關螢幕看看）'); return; }
     this.show({time: a.time, title: a.label || c.name, cat: c.icon + ' ' + c.name, icon: c.icon, sound: a.sound, snooze: a.snooze || S.snoozeMin}); }

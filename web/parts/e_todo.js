@@ -2,7 +2,7 @@
    代辦事項：日期、提醒時間、提醒方式（可複選、自動擋掉衝突）、條列清單或文字、完成／延期、月曆看過往紀錄
    ============================================================ */
 const saveTodos = debounce(() => { IDB.put('kv', 'todos', DB.todos).catch(saveErr); dataChanged(); }, 150);
-const MODES = [['vib', '📳', '震動提醒', '只震動，不響鈴、不跳通知'], ['vibn', '📳', '震動＋通知', '震動並跳出通知，不響鈴'], ['notif', '🔔', '通知', '跳出通知並響鈴'], ['full', '🖥️', '全螢幕通知', '整個畫面跳出來，鎖定畫面也看得到']];
+const MODES = [['vib', '📳', '震動提醒', '只震動'], ['vibn', '📳', '震動＋通知', '震動＋通知，不響'], ['notif', '🔔', '通知', '通知＋響鈴'], ['full', '🖥️', '全螢幕', '鎖定畫面也跳出']];
 const MODE_GROUP = ['vib', 'vibn', 'notif'];   /* 這三個是「怎麼提醒」，只能選一個；全螢幕可以和任何一個一起用 */
 const modeIcons = L => (L || []).map(m => (MODES.find(x => x[0] === m) || [])[1] || '').join('');
 const modeTxt = L => (L || []).map(m => (MODES.find(x => x[0] === m) || [])[2]).filter(Boolean).join('＋') || '不提醒';
@@ -10,7 +10,7 @@ const modeTxt = L => (L || []).map(m => (MODES.find(x => x[0] === m) || [])[2]).
 function modeToggle(L, m) { L = (L || []).slice(); if (L.includes(m)) return [L.filter(x => x !== m), ''];
   let why = ''; if (MODE_GROUP.includes(m)) { const old = L.filter(x => MODE_GROUP.includes(x)); if (old.length) { why = m === 'notif' ? '「通知」會響鈴，和震動（不響鈴）不能同時選，已改成「通知」' : old.includes('notif') ? '選了震動就代表不響鈴，已取消會響鈴的「通知」' : '「震動提醒」和「震動＋通知」只能選一個'; L = L.filter(x => !MODE_GROUP.includes(x)); } }
   L.push(m); return [L, why]; }
-function modeBlocked(L, m) { if (L.includes(m) || !MODE_GROUP.includes(m)) return ''; const o = L.find(x => MODE_GROUP.includes(x)); if (!o) return ''; return o === 'notif' ? '會取代「通知」（響鈴）' : m === 'notif' ? '會取代震動（不響鈴）' : '會取代「' + (MODES.find(x => x[0] === o) || [])[2] + '」'; }
+function modeBlocked(L, m) { if (L.includes(m) || !MODE_GROUP.includes(m)) return ''; const o = L.find(x => MODE_GROUP.includes(x)); if (!o) return ''; return '會取代目前選項'; }
 const todoAt = t => t.time ? new Date(t.date + 'T' + t.time + ':00').getTime() : null;
 const todoProg = t => t.type === 'list' ? [(t.items || []).filter(i => i.done).length, (t.items || []).length] : null;
 const todoTitle = t => t.title || (t.type === 'list' ? ((t.items || [])[0] || {}).t : String(t.text || '').split('\n')[0]) || '（未命名代辦）';
@@ -26,7 +26,7 @@ function renderTodo() { const box = $('#todoBody'); if (!box) return; const now 
   const days = []; L.forEach(t => { let g = days.find(x => x.d === t.date); if (!g) days.push(g = {d: t.date, L: []}); g.L.push(t); });
   box.innerHTML = `${over.length ? `<button class="odBar card" data-a="over"><span>⚠️</span><span class="grow"><b>逾期未完成 ${over.length} 件</b><small>${over.slice(0, 3).map(t => esc(todoTitle(t))).join('、')}</small></span><span class="acDGo">處理 ›</span></button>` : ''}
     ${calMonth(Y, Mo, {sel: TV.day, cell, extra: 'tdCal'})}
-    ${TV.day ? `<div class="invDayBar"><span class="grow">📅 只看 ${dayLabel(TV.day)}</span><button class="btn sm" data-a="add">＋ 這天新增</button><button class="btn sm" data-a="all">看整個月</button></div>` : ''}
+    ${TV.day ? `<div class="dayBar2"><b>📅 只看 ${dayLabel(TV.day)}</b><div><button class="btn sm" data-a="add">＋ 這天新增</button><button class="btn sm" data-a="all">看整個月</button></div></div>` : ''}
     ${days.map(g => `<div class="acDay"><span>${dayLabel(g.d)}${g.d === today ? '・今天' : ''}</span><b class="${g.L.every(t => t.done) ? 'pos' : ''}">${g.L.filter(t => t.done).length}/${g.L.length}</b></div>${g.L.map(todoCard).join('')}`).join('')
       || `<div class="empty mealEmpty"><span class="big">📝</span>${TV.day ? '這天' : '這個月'}沒有代辦<br><span class="small">按上面的「＋ 新增代辦」</span></div>`}`;
 }
@@ -79,7 +79,7 @@ function editTodo(src, day) { return new Promise(res => { const isNew = !src; co
     if (a === 'done') { t.done = !t.done; t.doneAt = t.done ? Date.now() : 0; if (t.done && t.type === 'list') t.items.forEach(i => i.done = true); }
     if (a === 'post') { const r = await postponeAsk(t); if (!r) return; }
     const i = DB.todos.findIndex(x => x.id === t.id); if (i >= 0) DB.todos[i] = t; else DB.todos.push(t); saveTodos(); saved = true; sh.close();
-    if (a === 'ok' && t.time && todoAt(t) > Date.now()) toast(`🔔 ${whenTxt(todoAt(t))}・${modeTxt(t.modes)}`); else if (a === 'done' && t.done) buzz(30); }); }); }
+    if (a === 'ok' && t.time && todoAt(t) > Date.now()) { toast(`🔔 ${whenTxt(todoAt(t))}・${modeTxt(t.modes)}`); needNotif(); } else if (a === 'done' && t.done) buzz(30); }); }); }
 /* 條列清單編輯器（代辦、計劃、注意事項共用）：打勾、改字、刪除、拖曳排序 */
 function listEditor(k, L, ph) { return `<div class="lsEd" data-ls="${k}"><div class="lsL">${L.map((x, i) => `<div class="lsR ${x.done ? 'done' : ''}" data-i="${i}"><span class="grip"></span><button class="lsC" data-la="chk">${x.done ? '✓' : ''}</button><input class="grow" value="${esc(x.t)}" data-la="txt"><button class="ic" data-la="rm">✕</button></div>`).join('')}</div>
   <div class="lsAdd"><input placeholder="${esc(ph || '新增一項')}" data-la="new" enterkeyhint="done"><button class="btn sm" data-la="add">＋</button></div></div>`; }

@@ -70,9 +70,33 @@ public class AlarmActivity extends Activity {
             z.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { buzz(); AlarmService.cmd(AlarmActivity.this, AlarmService.A_SNOOZE); finish(); } });
             a.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { buzz(); AlarmService.cmd(AlarmActivity.this, AlarmService.A_STOP); finish(); } });
         }
-        row.addView(z, lp); row.addView(a, lp); root.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (!remind && "swipe".equals(t.optString("dismiss"))) {
+            /* 向上滑動關閉：小睡用按鈕，關閉要把下面的圓鈕往上拉 */
+            row.addView(z, lp); root.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            root.addView(swipeKnob());
+        } else { row.addView(z, lp); row.addView(a, lp); root.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)); }
         setContentView(root);
         h.postDelayed(new Runnable() { public void run() { clock.setText(now()); h.postDelayed(this, 10000); } }, 10000);
+    }
+    View swipeKnob() {
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setGravity(Gravity.CENTER_HORIZONTAL); box.setPadding(0, (int) (22 * d()), 0, 0);
+        final TextView k = tv("︿\n⏰", 26, Color.WHITE, true); int sz = (int) (84 * d());
+        GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(Color.parseColor("#33ffffff")); g.setStroke((int) (2 * d()), Color.parseColor("#88ffffff")); k.setBackground(g);
+        box.addView(k, new LinearLayout.LayoutParams(sz, sz));
+        final TextView lb = tv("向上滑動關閉", 15, Color.parseColor("#e0c79e"), true); lb.setPadding(0, (int) (8 * d()), 0, 0); box.addView(lb);
+        k.setOnTouchListener(new View.OnTouchListener() { float y0;
+            @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                int lim = (int) (getResources().getDisplayMetrics().heightPixels * .25f);
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN: y0 = e.getRawY(); k.animate().cancel(); return true;
+                    case android.view.MotionEvent.ACTION_MOVE: { float dy = Math.min(0, e.getRawY() - y0); k.setTranslationY(dy); lb.setAlpha(Math.max(0f, 1f + dy / lim)); return true; }
+                    case android.view.MotionEvent.ACTION_UP: case android.view.MotionEvent.ACTION_CANCEL: {
+                        if (e.getRawY() - y0 < -lim) { buzz(); AlarmService.cmd(AlarmActivity.this, AlarmService.A_STOP); finish(); }
+                        else { k.animate().translationY(0).setDuration(200).start(); lb.setAlpha(1f); }
+                        return true; }
+                }
+                return false; } });
+        return box;
     }
     void buzz() { Sched.vibrate(this, new long[]{0, 30}); }
     static String now() { return new SimpleDateFormat("HH:mm", Locale.TAIWAN).format(new Date()); }

@@ -51,13 +51,15 @@ final class Dnd {
             if (id != null && nm(c).getAutomaticZenRule(id) != null) nm(c).updateAutomaticZenRule(id, rule);
             else { id = nm(c).addAutomaticZenRule(rule); sp(c).edit().putString("zenId", id).apply(); }
             return id;
-        } catch (Throwable t) { return null; }
+        } catch (Throwable t) { sp(c).edit().putString("sleepErr", String.valueOf(t.getCause() != null ? t.getCause() : t)).apply(); return null; }
     }
     static boolean setZen(Context c, boolean on, boolean gray) {
         if (!grayNative()) return false;
         try { String id = on ? zenRule(c, gray) : sp(c).getString("zenId", null); if (id == null) return false;
             Method m = NotificationManager.class.getMethod("setAutomaticZenRuleState", String.class, Condition.class);
-            m.invoke(nm(c), id, new Condition(COND, on ? "睡眠中" : "已結束", on ? Condition.STATE_TRUE : Condition.STATE_FALSE)); return true; } catch (Throwable t) { return false; }
+            Condition cd; try { cd = Condition.class.getConstructor(Uri.class, String.class, int.class, int.class).newInstance(COND, on ? "睡眠中" : "已結束", on ? Condition.STATE_TRUE : Condition.STATE_FALSE, 1 /* SOURCE_USER_ACTION：使用者自己按的 */); }
+            catch (Throwable t) { cd = new Condition(COND, on ? "睡眠中" : "已結束", on ? Condition.STATE_TRUE : Condition.STATE_FALSE); }
+            m.invoke(nm(c), id, cd); return true; } catch (Throwable t) { sp(c).edit().putString("sleepErr", String.valueOf(t.getCause() != null ? t.getCause() : t)).apply(); return false; }
     }
     /* 舊版：系統色彩校正的黑白（需要 adb 授權 WRITE_SECURE_SETTINGS） */
     static void secureGray(Context c, boolean on) {
@@ -79,7 +81,8 @@ final class Dnd {
         if (!allowed(c)) return false;
         JSONObject k = cfg(c); boolean gray = k.optBoolean("gray", true), dim = k.optBoolean("dim", true);
         try {
-            if (!setZen(c, true, gray)) { nm(c).setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); if (gray) { secureGray(c, true); sp(c).edit().putBoolean("grayOwned", canSecure(c)).apply(); } }
+            boolean z = setZen(c, true, gray); sp(c).edit().putString("sleepWay", z ? "zen" : "dnd").apply();
+            if (!z) { nm(c).setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); if (gray) { secureGray(c, true); sp(c).edit().putBoolean("grayOwned", canSecure(c)).apply(); } }
             if (dim) brightness(c, true, k.optInt("lv", 10));
             sp(c).edit().putBoolean("sleepOwned", true).apply(); refreshAll(c); return true;
         } catch (Throwable e) { return false; }

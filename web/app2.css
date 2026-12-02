@@ -208,3 +208,46 @@ textarea{font:inherit;resize:vertical}
 .keyBox .btn{flex:none;padding-left:.7rem;padding-right:.7rem}
 .calR .t b,.calR .t small{white-space:normal!important;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pdR small,.pjH small{overflow-wrap:anywhere}
+/* v1.2：所有分段選擇框都畫完整格線（像 Excel 的框線），換行也一樣 */
+.seg{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px!important;background:var(--border)!important;border:1px solid var(--border)!important;padding:0!important;border-radius:6px!important;overflow:hidden}
+.seg button{background:var(--surface-2);border:0!important;border-radius:0!important;margin:0;min-width:0;white-space:normal;line-height:1.25;padding:.55rem .3rem;word-break:keep-all;overflow-wrap:anywhere}
+.seg button.on{background:var(--accent);color:var(--accent-fg,#fff)}
+.seg.wrapSeg,.seg.grid2,.seg.grid3{grid-auto-flow:row;grid-template-columns:repeat(var(--c,3),minmax(0,1fr))}
+.seg.grid2{--c:2}.seg.grid3{--c:3}
+/* 提醒方式卡片：說明一行就好 */
+.modeG small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.modeG span{min-width:0;flex:1}.modeG button{min-height:3.2rem;align-items:center}
+.dayBar2{margin:.1rem 0 .6rem;padding:.6rem .7rem;border-radius:6px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border))}
+.dayBar2>b{display:block;font-size:.95rem;margin-bottom:.5rem}.dayBar2>div{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.dayBar2 .btn{border-radius:6px;width:100%}
+.alFold b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alFold small{min-width:0;overflow:hidden;text-overflow:ellipsis}.alFold .chev2{flex:none}
+.modeG{grid-template-columns:repeat(2,minmax(0,1fr))}.modeG button{min-width:0}
+/* 鬧鐘分類標題：第一行 名稱＋開關，第二行 全開／全關，不再擠在一起 */
+.alSecH{flex-wrap:wrap;row-gap:.35rem;column-gap:.5rem}
+.alSecH .alFold{order:0;flex:1 1 calc(100% - 5rem);min-width:0}.alSecH>.sw2{order:1;flex:none}
+.alSecH>.btn.sm{order:2;width:auto;min-width:4.2rem;padding:.34rem .8rem}
+.alSecH>.btn.sm:first-of-type{margin-left:2.6rem}
+.alFold .chev2{margin-left:.15rem}
+/* 響鈴畫面：向上滑動關閉 */
+.rgSwipe{display:flex;flex-direction:column;align-items:center;gap:.5rem;margin-top:1.2rem;color:#e0c79e;font-weight:700;font-size:.9rem;opacity:calc(1 - var(--sw,0)*.6)}
+.rgKnob{width:4.6rem;height:4.6rem;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;transition:transform .25s;animation:rgUp 1.6s ease-in-out infinite}
+.rgKnob i{font-style:normal;font-size:1rem;line-height:.6;color:#fbf6ea}.rgKnob b{font-size:1.7rem}
+@keyframes rgUp{0%,100%{translate:0 0}50%{translate:0 -8px}}
+/* 地點：按鈕與地圖選點（同日日帳本的地圖） */
+.locBtn{display:flex;align-items:center;gap:.6rem;width:100%;padding:.65rem .75rem;border-radius:6px;background:var(--surface-3);border:1px solid var(--border);text-align:left;min-width:0}
+.locBtn .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}.locBtn b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.locBtn small{font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.locBtn:not(.has) b{color:var(--accent)}
+.locActs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-top:.45rem}.locActs .btn{width:100%;border-radius:6px}
+.lpBody{display:flex;flex-direction:column;gap:.55rem;position:relative}
+.lpSearch{display:flex;gap:.45rem}.lpSearch input{flex:1;min-width:0}.lpSearch .btn{flex:none;width:3rem;border-radius:6px}
+.lpTop{position:relative;z-index:6}.lpRes{position:absolute;left:0;right:0;top:calc(100% + .3rem);z-index:5;max-height:46vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 26px rgba(40,25,10,.22);padding:.25rem}
+.lpR{display:flex;align-items:center;gap:.55rem;width:100%;padding:.6rem .55rem;text-align:left;border-radius:6px;min-width:0}.lpR+.lpR{border-top:1px solid var(--border-soft)}
+.lpR .t{flex:1;min-width:0;display:flex;flex-direction:column}.lpR b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lpR small{font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpMapW{position:relative;height:min(52vh,26rem);border-radius:8px;overflow:hidden;border:1px solid var(--border);background:#e6dcc6;flex:none}
+#lpMap{position:absolute;inset:0}
+.lpCross{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:2.1rem;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));z-index:2}
+.lpMe{position:absolute;right:.6rem;bottom:2.4rem;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--surface);border:1px solid var(--border);font-size:1.3rem;font-weight:900;color:var(--accent);box-shadow:0 3px 10px rgba(0,0,0,.18);z-index:3}
+.lpHint{position:absolute;left:.5rem;right:.5rem;bottom:.45rem;text-align:center;font-size:.72rem;font-weight:700;color:#4a3a28;background:rgba(251,246,234,.88);border-radius:6px;padding:.25rem .4rem;pointer-events:none;z-index:2}
+.lpSel{display:flex;align-items:center;gap:.6rem;padding:.65rem .75rem}.lpSel .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}.lpSel b{font-weight:800}.lpSel small{font-size:.78rem;color:var(--muted);line-height:1.4}
+.lpNote{line-height:1.5}.lpNote .lnk{font-size:inherit;margin-left:.2rem}
+.lpPin{display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0}.lpPin b{background:var(--accent);color:#fff;font-size:.72rem;font-weight:800;padding:.18rem .45rem;border-radius:6px;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.lpPin::after{content:'';width:0;height:0;border:6px solid transparent;border-top-color:var(--accent)}
+.shFoot:has([data-a="manual"]){display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem}
