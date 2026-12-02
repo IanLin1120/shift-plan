@@ -60,7 +60,7 @@ final class Quick {
         if (Build.VERSION.SDK_INT >= 26) { NotificationChannel ch = new NotificationChannel(CH, "鬧鐘快速開關", NotificationManager.IMPORTANCE_LOW); ch.setShowBadge(false); nm.createNotificationChannel(ch); }
         JSONObject n = next(c); JSONArray a = cats(c);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
-        b.setSmallIcon(R.drawable.ic_stat).setOngoing(true).setShowWhen(false).setOnlyAlertOnce(true)
+        b.setSmallIcon(R.drawable.ic_stat).setOngoing(true).setShowWhen(false).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC)   /* 鎖定畫面也看得到下一個鬧鐘 */
             .setContentTitle(n == null ? "目前沒有會響的鬧鐘" : "下一個鬧鐘 " + when(n.optLong("at")))
             .setContentText(n == null ? "點按鈕可開關鬧鐘分類" : n.optString("title"))
             .setContentIntent(PendingIntent.getActivity(c, 881, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
@@ -69,8 +69,19 @@ final class Quick {
         nm.notify(NID, b.build());
     }
     static void widgets(Context c) {
-        AppWidgetManager m = AppWidgetManager.getInstance(c); int[] ids = m.getAppWidgetIds(new ComponentName(c, AlarmWidget.class)); if (ids == null || ids.length == 0) return;
-        RemoteViews v = view(c); for (int id : ids) m.updateAppWidget(id, v);
+        AppWidgetManager m = AppWidgetManager.getInstance(c); int[] ids = m.getAppWidgetIds(new ComponentName(c, AlarmWidget.class));
+        if (ids != null && ids.length > 0) { RemoteViews v = view(c); for (int id : ids) m.updateAppWidget(id, v); }
+        int[] nx = m.getAppWidgetIds(new ComponentName(c, NextWidget.class));
+        if (nx != null && nx.length > 0) { RemoteViews v = nextView(c); for (int id : nx) m.updateAppWidget(id, v); }
+    }
+    /** 下一個鬧鐘小工具的畫面 */
+    static RemoteViews nextView(Context c) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_next); JSONObject n = next(c);
+        if (n == null) { v.setTextViewText(R.id.nTime, "--:--"); v.setTextViewText(R.id.nDay, ""); v.setTextViewText(R.id.nTitle, "沒有會響的鬧鐘"); }
+        else { long at = n.optLong("at"); v.setTextViewText(R.id.nTime, new SimpleDateFormat("HH:mm", Locale.TAIWAN).format(new Date(at)));
+            v.setTextViewText(R.id.nDay, when(at).replaceAll(" ?\\d\\d:\\d\\d$", "")); v.setTextViewText(R.id.nTitle, (n.optString("icon").isEmpty() ? "" : n.optString("icon") + " ") + n.optString("title")); }
+        v.setOnClickPendingIntent(R.id.nRoot, PendingIntent.getActivity(c, 883, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        return v;
     }
     static RemoteViews view(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);

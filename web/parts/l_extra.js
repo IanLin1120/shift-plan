@@ -19,7 +19,8 @@ function quickSheet() { return new Promise(res => { const sh = sheet({title: '�
     sh.body.innerHTML = `<div class="setR card"><div class="t"><b>通知列快速開關</b><small>常駐通知顯示下一個鬧鐘，按鈕可一鍵開關分類</small></div><button class="sw2 ${S.qsNotif ? 'on' : ''}" data-a="notif"></button></div>
       <div class="h3">控制中心（快速設定）</div><div class="qsL">${L.map((c, i) => `<div class="qsT ${c.on === false ? '' : 'on'}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><small>按鈕 ${i + 1}</small></div>`).join('')}</div>
       <div class="small muted">下拉通知列 → 編輯（鉛筆圖示）→ 把「鬧鐘群組 1～4」和「睡眠模式」拖進去。按鈕 1～4 依「鬧鐘分類」的順序對應，要換順序請到鬧鐘頁的「🗂️ 分類」拖曳。</div>
-      <div class="h3">桌面小工具</div><div class="small muted">長按桌面空白處 → 小工具 → 找到「${APP_NAME}」，放到桌面。會顯示下一個鬧鐘、前 4 個分類的開關和睡眠模式。</div>
+      <div class="h3">桌面小工具</div><div class="small muted">長按桌面空白處 → 小工具 → 找到「${APP_NAME}」，放到桌面。會顯示下一個鬧鐘、四個群組開關和睡眠模式。</div>
+      <div class="h3">鎖定畫面：下一個鬧鐘</div><div class="small muted">另外有一個小的「下一個鬧鐘」小工具，可以放桌面或鎖定畫面（長按鎖定畫面 → 自訂 → 新增小工具，找「${APP_NAME}」）。如果你的手機鎖定畫面只能放系統小工具，請開啟上面的「通知列快速開關」，鎖定畫面的通知就會顯示下一個鬧鐘。</div>
       ${IS_APP ? '' : '<div class="callout warn" style="margin-top:.8rem">這些功能要在 Android App 才能使用。</div>'}`; };
   draw(); sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); if (b.dataset.a === 'notif') { S.qsNotif = !S.qsNotif; saveS(); dataChanged(); } draw(); }; }); }
 

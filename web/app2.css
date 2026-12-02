@@ -280,3 +280,7 @@ textarea{font:inherit;resize:vertical}
 .qgB.empty{border-style:dashed;color:var(--muted)}.qgB.sel{outline:3px solid var(--accent);outline-offset:1px}
 .tutL li span b{display:inline}
 .pgLg{margin:.35rem 0 .7rem}
+/* 音效庫：風格一行、整句話完整顯示 */
+.sndR .grow{min-width:0}.sndR b{display:block;overflow-wrap:anywhere}.sndTx{display:block;color:var(--muted);font-size:.8rem;line-height:1.45;overflow-wrap:anywhere;white-space:normal}
+.setR:not(.pmR)[data-a=snd] .t>b{-webkit-line-clamp:4}
+.sndNow b{white-space:normal!important;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip;min-width:0;flex:1;line-height:1.35}

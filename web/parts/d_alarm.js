@@ -32,7 +32,9 @@ const whenTxt = t => { const d = new Date(t), k = ymd(d), td = ymd(new Date()), 
 function ruleTxt(a) { const r = a.rule, R = RULES.find(x => x[0] === r.type); let s = R ? R[1] : '';
   if (r.type === 'shift') s = (r.shifts || []).map(c => (typeOf(c) || {}).name || c).join('、') || '尚未選班別'; else if (r.type === 'week') s = r.days.length === 7 ? '每天' : '每週' + r.days.map(d => MWD[d]).join(''); else if (r.type === 'once') s = dayLabel(r.date).slice(5); else if (r.type === 'dates') s = (r.dates || []).length + ' 天';
   if (r.prev) s += '・前一天響'; if (r.tmr === 'work') s += '・明天上班才響'; else if (r.tmr === 'off') s += '・明天休假才響'; if (r.hol === 'skip') s += '・國定假日不響'; else if (r.hol === 'only') s += '・只在國定假日'; return s; }
-const sndName = s => !s || s.k === 'def' ? '預設鈴聲' : s.name || '自訂鈴聲';
+/* 鈴聲名稱：文字轉語音的顯示成「聲音風格：完整的那句話」，不截斷 */
+const sndStyle = s => String((s && s.name) || '').split('：')[0];
+const sndName = s => !s || s.k === 'def' ? '預設鈴聲' : s.text ? sndStyle(s) + '：' + s.text : s.name || '自訂鈴聲';
 
 /* ---------- 鬧鐘頁 ---------- */
 const AV = {fold: {}};
@@ -228,7 +230,7 @@ function soundSheet(cur, defText) { return new Promise(res => { let out; const s
     sh.body.innerHTML = `<div class="sndNow card"><span>目前</span><b>${esc(sndName(cur))}</b><button class="btn sm" data-a="play">▶ 試聽</button><button class="btn sm" data-a="stop">■</button></div>
       <div class="sndG"><button class="card" data-a="def"><i>🔔</i><b>預設鬧鐘鈴聲</b><small>手機設定的鬧鐘聲</small></button><button class="card" data-a="sys"><i>📱</i><b>手機鈴聲</b><small>從系統鈴聲清單挑</small></button>
         <button class="card" data-a="file"><i>🎶</i><b>上傳音樂</b><small>MP3、M4A、WAV…</small></button><button class="card" data-a="tts"><i>🗣️</i><b>文字轉語音</b><small>打字變成叫醒的聲音，可選 AI 卡通聲</small></button></div>
-      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.name)}</b>${s.text ? `<small class="muted" style="display:block">「${esc(s.text.slice(0, 30))}」</small>` : ''}${(u => u.length ? `<small style="display:block;color:var(--accent)">用在：${esc(u.join('、'))}</small>` : '')(DB.alarms.filter(x => x.sound && x.sound.f === s.f).map(x => x.time + ' ' + (x.label || '')).slice(0, 4))}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
+      ${L.length ? `<div class="h3">我的音效庫</div><div class="sndL">${L.map((s, i) => `<div class="sndR card ${cur && cur.f === s.f ? 'on' : ''}"><button class="ic" data-pl="${i}">▶</button><button class="grow" data-use="${i}" style="text-align:left"><b>${esc(s.text ? sndStyle(s) : s.name)}</b>${s.text ? `<small class="sndTx">「${esc(s.text)}」</small>` : ''}${(u => u.length ? `<small style="display:block;color:var(--accent)">用在：${esc(u.join('、'))}</small>` : '')(DB.alarms.filter(x => x.sound && x.sound.f === s.f).map(x => x.time + ' ' + (x.label || '')).slice(0, 4))}</button><button class="ic" data-rm="${i}" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : ''}`; };
   draw();
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(10); const d = b.dataset, L = S.sounds || [];
     if (d.a === 'play') sndPlay(cur); else if (d.a === 'stop') sndStop(); else if (d.a === 'def') fin({k: 'def'});
@@ -265,7 +267,7 @@ function ttsSheet(defText) { return new Promise(res => { let out = null, made = 
     if (b.closest('[data-seg="eng"]')) o.eng = d.v; else if (d.pre) { const p = DEV_PRESETS.find(x => x[0] === d.pre); o.pitch = p[1]; o.rate = p[2]; } else if (d.sty) o.style = d.sty; else if (d.vo) o.voice = d.vo; else if (d.a === 'replay') { sndPlay(made); return; } else return;
     made = null; draw(); });
   const make = async () => { sync(); if (!o.text) { toast('請輸入要說的話'); return null; } S.ttsLast = Object.assign({}, o); saveS();
-    const nm = (o.eng === 'ai' ? (AI_STYLES.find(s => s[0] === o.style) || [0, '✏️ 自訂'])[1].replace(/^\S+\s/, '') : '語音') + '：' + o.text.slice(0, 12);
+    const nm = (o.eng === 'ai' ? (AI_STYLES.find(s => s[0] === o.style) || [0, '✏️ 自訂'])[1].replace(/^\S+\s/, '') : '語音') + '：' + o.text.slice(0, 60);
     if (o.eng === 'dev') {
       if (IS_APP && NB.ttsMake) { busy('產生語音中…'); const f = await new Promise(r => { const id = uid(); SND.cb[id] = (file, err) => { if (!file && err) toast('⚠️ ' + err, 4000); r(file); }; NB.ttsMake(id, o.text, o.dv || '', o.pitch, o.rate); }); busy(false); if (!f) return null;
         S.sounds = S.sounds || []; S.sounds.unshift({f, name: nm, text: o.text}); saveS(); return {k: 'tts', f, name: nm, text: o.text}; }
