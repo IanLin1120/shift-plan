@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '1.1.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '1.2.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2006,6 +2006,49 @@ textarea{font:inherit;resize:vertical}
 .keyBox .btn{flex:none;padding-left:.7rem;padding-right:.7rem}
 .calR .t b,.calR .t small{white-space:normal!important;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pdR small,.pjH small{overflow-wrap:anywhere}
+/* v1.2：所有分段選擇框都畫完整格線（像 Excel 的框線），換行也一樣 */
+.seg{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px!important;background:var(--border)!important;border:1px solid var(--border)!important;padding:0!important;border-radius:6px!important;overflow:hidden}
+.seg button{background:var(--surface-2);border:0!important;border-radius:0!important;margin:0;min-width:0;white-space:normal;line-height:1.25;padding:.55rem .3rem;word-break:keep-all;overflow-wrap:anywhere}
+.seg button.on{background:var(--accent);color:var(--accent-fg,#fff)}
+.seg.wrapSeg,.seg.grid2,.seg.grid3{grid-auto-flow:row;grid-template-columns:repeat(var(--c,3),minmax(0,1fr))}
+.seg.grid2{--c:2}.seg.grid3{--c:3}
+/* 提醒方式卡片：說明一行就好 */
+.modeG small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.modeG span{min-width:0;flex:1}.modeG button{min-height:3.2rem;align-items:center}
+.dayBar2{margin:.1rem 0 .6rem;padding:.6rem .7rem;border-radius:6px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border))}
+.dayBar2>b{display:block;font-size:.95rem;margin-bottom:.5rem}.dayBar2>div{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.dayBar2 .btn{border-radius:6px;width:100%}
+.alFold b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alFold small{min-width:0;overflow:hidden;text-overflow:ellipsis}.alFold .chev2{flex:none}
+.modeG{grid-template-columns:repeat(2,minmax(0,1fr))}.modeG button{min-width:0}
+/* 鬧鐘分類標題：第一行 名稱＋開關，第二行 全開／全關，不再擠在一起 */
+.alSecH{flex-wrap:wrap;row-gap:.35rem;column-gap:.5rem}
+.alSecH .alFold{order:0;flex:1 1 calc(100% - 5rem);min-width:0}.alSecH>.sw2{order:1;flex:none}
+.alSecH>.btn.sm{order:2;width:auto;min-width:4.2rem;padding:.34rem .8rem}
+.alSecH>.btn.sm:first-of-type{margin-left:2.6rem}
+.alFold .chev2{margin-left:.15rem}
+/* 響鈴畫面：向上滑動關閉 */
+.rgSwipe{display:flex;flex-direction:column;align-items:center;gap:.5rem;margin-top:1.2rem;color:#e0c79e;font-weight:700;font-size:.9rem;opacity:calc(1 - var(--sw,0)*.6)}
+.rgKnob{width:4.6rem;height:4.6rem;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;transition:transform .25s;animation:rgUp 1.6s ease-in-out infinite}
+.rgKnob i{font-style:normal;font-size:1rem;line-height:.6;color:#fbf6ea}.rgKnob b{font-size:1.7rem}
+@keyframes rgUp{0%,100%{translate:0 0}50%{translate:0 -8px}}
+/* 地點：按鈕與地圖選點（同日日帳本的地圖） */
+.locBtn{display:flex;align-items:center;gap:.6rem;width:100%;padding:.65rem .75rem;border-radius:6px;background:var(--surface-3);border:1px solid var(--border);text-align:left;min-width:0}
+.locBtn .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}.locBtn b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.locBtn small{font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.locBtn:not(.has) b{color:var(--accent)}
+.locActs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-top:.45rem}.locActs .btn{width:100%;border-radius:6px}
+.lpBody{display:flex;flex-direction:column;gap:.55rem;position:relative}
+.lpSearch{display:flex;gap:.45rem}.lpSearch input{flex:1;min-width:0}.lpSearch .btn{flex:none;width:3rem;border-radius:6px}
+.lpTop{position:relative;z-index:6}.lpRes{position:absolute;left:0;right:0;top:calc(100% + .3rem);z-index:5;max-height:46vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 26px rgba(40,25,10,.22);padding:.25rem}
+.lpR{display:flex;align-items:center;gap:.55rem;width:100%;padding:.6rem .55rem;text-align:left;border-radius:6px;min-width:0}.lpR+.lpR{border-top:1px solid var(--border-soft)}
+.lpR .t{flex:1;min-width:0;display:flex;flex-direction:column}.lpR b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lpR small{font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpMapW{position:relative;height:min(52vh,26rem);border-radius:8px;overflow:hidden;border:1px solid var(--border);background:#e6dcc6;flex:none}
+#lpMap{position:absolute;inset:0}
+.lpCross{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:2.1rem;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));z-index:2}
+.lpMe{position:absolute;right:.6rem;bottom:2.4rem;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--surface);border:1px solid var(--border);font-size:1.3rem;font-weight:900;color:var(--accent);box-shadow:0 3px 10px rgba(0,0,0,.18);z-index:3}
+.lpHint{position:absolute;left:.5rem;right:.5rem;bottom:.45rem;text-align:center;font-size:.72rem;font-weight:700;color:#4a3a28;background:rgba(251,246,234,.88);border-radius:6px;padding:.25rem .4rem;pointer-events:none;z-index:2}
+.lpSel{display:flex;align-items:center;gap:.6rem;padding:.65rem .75rem}.lpSel .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}.lpSel b{font-weight:800}.lpSel small{font-size:.78rem;color:var(--muted);line-height:1.4}
+.lpNote{line-height:1.5}.lpNote .lnk{font-size:inherit;margin-left:.2rem}
+.lpPin{display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0}.lpPin b{background:var(--accent);color:#fff;font-size:.72rem;font-weight:800;padding:.18rem .45rem;border-radius:6px;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.lpPin::after{content:'';width:0;height:0;border:6px solid transparent;border-top-color:var(--accent)}
+.shFoot:has([data-a="manual"]){display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem}
 </style>
 </head>
 <body>
@@ -4346,7 +4389,7 @@ var qrcode = function() {
    ============================================================ */
 const LNAMES = ['日日排程', '輪值鬧鐘', '時序手帳', '晨鐘計劃', '班表管家'];
 let APP_NAME = '日日排程';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages） */
 const GH = {repo: 'https://github.com/IanLin1120/shift-plan', pages: 'https://ianlin1120.github.io/shift-plan/'};
@@ -4380,7 +4423,7 @@ const IDB = {
 };
 
 /* ---------- 狀態 ---------- */
-const S_DEF = {autoUpd: true, theme: 'auto', palette: 'earth', scale: 100, haptic: true, hapLv: 2, lname: 0, licon: 0, qsNotif: false, sleepGray: true, sleepDim: true, sleepDimLv: 10, aikey: '', aimodel: 'auto', ttsModel: 'gemini-2.5-flash-preview-tts', onboard: false, fold: {},
+const S_DEF = {autoUpd: true, theme: 'auto', palette: 'earth', scale: 100, haptic: true, hapLv: 2, lname: 0, licon: 0, qsNotif: false, sleepGray: true, sleepDim: true, sleepDimLv: 10, aikey: '', gkey: '', mapC: null, ringDismiss: 'btn', ringShow: 'auto', aimodel: 'auto', ttsModel: 'gemini-2.5-flash-preview-tts', onboard: false, fold: {},
   calSync: false, calIds: null, calShow: {todo: true, plan: true}, snoozeMin: 5, ringMin: 10, ramp: true, alarmVib: true, defSound: '', progCheck: '21:00', progOn: true, holUpd: 0, wkStart: 0, sleepOffFirst: true, sleepOffAt: '', planView: 'm'};
 let S = Object.assign({}, S_DEF);
 const saveS = debounce(() => { IDB.put('kv', 'S', S).catch(() => {}); try { localStorage.setItem('fm.theme', JSON.stringify({theme: S.theme, palette: S.palette, scale: S.scale})); } catch (e) {} }, 150);
@@ -4991,7 +5034,7 @@ function initAlarm() {
 /* ---------- 編輯鬧鐘 ---------- */
 function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.parse(JSON.stringify(src)); let saved = false;
   const sh = sheet({title: isNew ? '新增鬧鐘' : '編輯鬧鐘', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="test">🔔 試響</button>'}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { res(saved); }});
-  const seg = (k, L, cur) => `<div class="seg wrapSeg" data-seg="${k}">${L.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const seg = (k, L, cur) => `<div class="seg wrapSeg" style="--c:${L.length <= 4 ? L.length : L.length % 3 ? (L.length % 2 ? L.length : L.length / 2) : 3}" data-seg="${k}">${L.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const draw = () => { const r = a.rule, nx = alarmNext(a, Date.now(), 6, 120);
     sh.body.innerHTML = `<button class="alBig" data-a="time"><b>${a.time}</b><small>${+a.time.slice(0, 2) < 12 ? '上午' : '下午'}・點一下改時間</small></button>
       <div class="field"><label>名稱</label><input id="alLb" value="${esc(a.label)}" placeholder="例如：起床、出門、吃藥"></div>
@@ -5070,6 +5113,10 @@ function emojiPick(cur) { return new Promise(res => { let v = null; const sh = s
    睡眠模式：開啟手機的「勿擾」；第一個鬧鐘響時或指定時間自動關閉
    （Android 不開放第三方 App 切換數位健康的「就寢模式」，所以用系統的勿擾模式＋鬧鐘例外來做）
    ============================================================ */
+/* 黑白畫面目前用哪種方式（App 回報）：系統就寢模式才會變黑白 */
+function grayNote() { if (!IS_APP) return '安裝 App 後可用'; let i = {}; try { i = JSON.parse(NB.sleepInfo ? NB.sleepInfo() : '{}'); } catch (e) {}
+  if (!i.sdk) return 'Android 15 以上直接支援'; if (i.sdk < 35) return '需要 Android 15 以上（這支是舊版）';
+  return i.last === 'dnd' ? '⚠️ 上次沒成功切成黑白，請確認已給「勿擾權限」' : i.last === 'zen' ? '✅ 已使用系統就寢模式' : 'Android 15 以上直接支援'; }
 const Sleep = {
   state() { let on = !!S.sleepOn; try { if (IS_APP && NB.dndState) on = NB.dndState(); } catch (e) {} return {on}; },
   offAt() { /* 預計關閉時間 */ if (S.sleepOffAt) { const [h, m] = S.sleepOffAt.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d < Date.now()) d.setDate(d.getDate() + 1); return {t: d.getTime(), how: '指定時間'}; }
@@ -5083,7 +5130,7 @@ const Sleep = {
     const draw = () => { sh.body.innerHTML = `<div class="setR card"><div class="t"><b>第一個鬧鐘響時關閉</b><small>早上被叫醒就恢復通知</small></div><button class="sw2 ${S.sleepOffFirst !== false ? 'on' : ''}" data-a="first"></button></div>
       <div class="setR card"><div class="t"><b>指定時間關閉</b><small>${S.sleepOffAt ? '每天 ' + S.sleepOffAt + '（比第一個鬧鐘優先）' : '不指定'}</small></div><button class="btn sm" data-a="at">${S.sleepOffAt || '設定'}</button></div>
       <div class="setR card"><div class="t"><b>每天自動開啟</b><small>${S.sleepOnAt ? '每天 ' + S.sleepOnAt + ' 自動進入睡眠模式' : '不自動開啟'}</small></div><button class="btn sm" data-a="on">${S.sleepOnAt || '設定'}</button></div>
-      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${IS_APP ? 'Android 15 以上直接支援' : '安裝 App 後可用'}</small></div><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
+      <div class="setR card"><div class="t"><b>黑白畫面</b><small>${grayNote()}</small></div><button class="sw2 ${S.sleepGray !== false ? 'on' : ''}" data-a="gray"></button></div>
       <div class="setR card"><div class="t"><b>調暗螢幕亮度</b><small>開啟時調到 ${S.sleepDimLv || 10}%，關閉時恢復</small></div><button class="btn sm" data-a="dimLv">${S.sleepDimLv || 10}%</button><button class="sw2 ${S.sleepDim !== false ? 'on' : ''}" data-a="dim"></button></div>
       <div class="callout">睡眠模式會開啟手機的「勿擾」：來電、訊息靜音，但本 App 的鬧鐘一定會響。在 Android 15 以上，會建立系統的「就寢」模式（勿擾＋黑白畫面＋桌布變暗）；舊版本用勿擾模式代替。也可以把「睡眠模式」按鈕加到下拉的快速設定裡。</div>`; };
     draw(); sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a;
@@ -5175,9 +5222,15 @@ function pcmToWav(b64, rate) { const bin = atob(b64), n = bin.length, buf = new 
 /* ---------- 網頁版的響鈴畫面（App 由原生全螢幕畫面負責；也用來「試響」） ---------- */
 const Ring = {
   show(o) { this.hide(); buzz(60); const w = el(`<div id="ringV"><div class="rgTop"><small>${esc(o.cat || '鬧鐘')}</small><b>${esc(o.time)}</b><span>${esc(o.title || '')}</span></div><div class="rgPulse"><i></i><i></i><i></i><span>${esc(o.icon || '⏰')}</span></div>
-    <div class="rgBtns">${o.snooze ? `<button class="btn" data-a="sn">😴 小睡 ${o.snooze} 分</button>` : ''}<button class="btn pri" data-a="x">${o.todo ? '✅ 完成' : '關閉'}</button></div></div>`); document.body.append(w); requestAnimationFrame(() => w.classList.add('on'));
-    sndPlay(o.sound || {k: 'def'}); const vib = setInterval(() => buzz(200), 1200); this.cur = {w, vib, o};
+    <div class="rgBtns">${o.snooze ? `<button class="btn" data-a="sn">😴 小睡 ${o.snooze} 分</button>` : ''}${!o.todo && S.ringDismiss === 'swipe' ? '' : `<button class="btn pri" data-a="x">${o.todo ? '✅ 完成' : '關閉'}</button>`}</div>${!o.todo && S.ringDismiss === 'swipe' ? '<div class="rgSwipe"><div class="rgKnob"><i>︿</i><b>⏰</b></div><span>向上滑動關閉</span></div>' : ''}</div>`); document.body.append(w); requestAnimationFrame(() => w.classList.add('on'));
+    this.swipe(w, o); sndPlay(o.sound || {k: 'def'}); const vib = setInterval(() => buzz(200), 1200); this.cur = {w, vib, o};
     w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(20); if (b.dataset.a === 'sn' && o.onSnooze) o.onSnooze(); if (b.dataset.a === 'x' && o.onDone) o.onDone(); this.hide(); }; },
+  /* 向上滑動關閉：把圓鈕往上拉超過 1/4 畫面就關閉 */
+  swipe(w, o) { const k = $('.rgKnob', w); if (!k) return; let y0 = null, dy = 0;
+    k.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; k.setPointerCapture(e.pointerId); k.style.transition = 'none'; });
+    k.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.min(0, e.clientY - y0); k.style.transform = `translateY(${dy}px)`; w.style.setProperty('--sw', Math.min(1, -dy / (innerHeight * .25))); });
+    const end = () => { if (y0 == null) return; y0 = null; k.style.transition = ''; if (-dy > innerHeight * .25) { buzz(30); if (o.onDone) o.onDone(); this.hide(); } else { k.style.transform = ''; w.style.setProperty('--sw', 0); } };
+    k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end); },
   hide() { if (!this.cur) return; clearInterval(this.cur.vib); sndStop(); const w = this.cur.w; w.classList.remove('on'); setTimeout(() => w.remove(), 250); this.cur = null; },
   test(a) { const c = acatOf(a.cat); if (IS_APP && NB.testAlarm) { NB.testAlarm(JSON.stringify(trigFromAlarm(a, Date.now() + 3000))); toast('🔔 3 秒後試響（可以先關螢幕看看）'); return; }
     this.show({time: a.time, title: a.label || c.name, cat: c.icon + ' ' + c.name, icon: c.icon, sound: a.sound, snooze: a.snooze || S.snoozeMin}); }
@@ -5187,7 +5240,7 @@ const Ring = {
    代辦事項：日期、提醒時間、提醒方式（可複選、自動擋掉衝突）、條列清單或文字、完成／延期、月曆看過往紀錄
    ============================================================ */
 const saveTodos = debounce(() => { IDB.put('kv', 'todos', DB.todos).catch(saveErr); dataChanged(); }, 150);
-const MODES = [['vib', '📳', '震動提醒', '只震動，不響鈴、不跳通知'], ['vibn', '📳', '震動＋通知', '震動並跳出通知，不響鈴'], ['notif', '🔔', '通知', '跳出通知並響鈴'], ['full', '🖥️', '全螢幕通知', '整個畫面跳出來，鎖定畫面也看得到']];
+const MODES = [['vib', '📳', '震動提醒', '只震動'], ['vibn', '📳', '震動＋通知', '震動＋通知，不響'], ['notif', '🔔', '通知', '通知＋響鈴'], ['full', '🖥️', '全螢幕', '鎖定畫面也跳出']];
 const MODE_GROUP = ['vib', 'vibn', 'notif'];   /* 這三個是「怎麼提醒」，只能選一個；全螢幕可以和任何一個一起用 */
 const modeIcons = L => (L || []).map(m => (MODES.find(x => x[0] === m) || [])[1] || '').join('');
 const modeTxt = L => (L || []).map(m => (MODES.find(x => x[0] === m) || [])[2]).filter(Boolean).join('＋') || '不提醒';
@@ -5195,7 +5248,7 @@ const modeTxt = L => (L || []).map(m => (MODES.find(x => x[0] === m) || [])[2]).
 function modeToggle(L, m) { L = (L || []).slice(); if (L.includes(m)) return [L.filter(x => x !== m), ''];
   let why = ''; if (MODE_GROUP.includes(m)) { const old = L.filter(x => MODE_GROUP.includes(x)); if (old.length) { why = m === 'notif' ? '「通知」會響鈴，和震動（不響鈴）不能同時選，已改成「通知」' : old.includes('notif') ? '選了震動就代表不響鈴，已取消會響鈴的「通知」' : '「震動提醒」和「震動＋通知」只能選一個'; L = L.filter(x => !MODE_GROUP.includes(x)); } }
   L.push(m); return [L, why]; }
-function modeBlocked(L, m) { if (L.includes(m) || !MODE_GROUP.includes(m)) return ''; const o = L.find(x => MODE_GROUP.includes(x)); if (!o) return ''; return o === 'notif' ? '會取代「通知」（響鈴）' : m === 'notif' ? '會取代震動（不響鈴）' : '會取代「' + (MODES.find(x => x[0] === o) || [])[2] + '」'; }
+function modeBlocked(L, m) { if (L.includes(m) || !MODE_GROUP.includes(m)) return ''; const o = L.find(x => MODE_GROUP.includes(x)); if (!o) return ''; return '會取代目前選項'; }
 const todoAt = t => t.time ? new Date(t.date + 'T' + t.time + ':00').getTime() : null;
 const todoProg = t => t.type === 'list' ? [(t.items || []).filter(i => i.done).length, (t.items || []).length] : null;
 const todoTitle = t => t.title || (t.type === 'list' ? ((t.items || [])[0] || {}).t : String(t.text || '').split('\n')[0]) || '（未命名代辦）';
@@ -5211,7 +5264,7 @@ function renderTodo() { const box = $('#todoBody'); if (!box) return; const now 
   const days = []; L.forEach(t => { let g = days.find(x => x.d === t.date); if (!g) days.push(g = {d: t.date, L: []}); g.L.push(t); });
   box.innerHTML = `${over.length ? `<button class="odBar card" data-a="over"><span>⚠️</span><span class="grow"><b>逾期未完成 ${over.length} 件</b><small>${over.slice(0, 3).map(t => esc(todoTitle(t))).join('、')}</small></span><span class="acDGo">處理 ›</span></button>` : ''}
     ${calMonth(Y, Mo, {sel: TV.day, cell, extra: 'tdCal'})}
-    ${TV.day ? `<div class="invDayBar"><span class="grow">📅 只看 ${dayLabel(TV.day)}</span><button class="btn sm" data-a="add">＋ 這天新增</button><button class="btn sm" data-a="all">看整個月</button></div>` : ''}
+    ${TV.day ? `<div class="dayBar2"><b>📅 只看 ${dayLabel(TV.day)}</b><div><button class="btn sm" data-a="add">＋ 這天新增</button><button class="btn sm" data-a="all">看整個月</button></div></div>` : ''}
     ${days.map(g => `<div class="acDay"><span>${dayLabel(g.d)}${g.d === today ? '・今天' : ''}</span><b class="${g.L.every(t => t.done) ? 'pos' : ''}">${g.L.filter(t => t.done).length}/${g.L.length}</b></div>${g.L.map(todoCard).join('')}`).join('')
       || `<div class="empty mealEmpty"><span class="big">📝</span>${TV.day ? '這天' : '這個月'}沒有代辦<br><span class="small">按上面的「＋ 新增代辦」</span></div>`}`;
 }
@@ -5264,7 +5317,7 @@ function editTodo(src, day) { return new Promise(res => { const isNew = !src; co
     if (a === 'done') { t.done = !t.done; t.doneAt = t.done ? Date.now() : 0; if (t.done && t.type === 'list') t.items.forEach(i => i.done = true); }
     if (a === 'post') { const r = await postponeAsk(t); if (!r) return; }
     const i = DB.todos.findIndex(x => x.id === t.id); if (i >= 0) DB.todos[i] = t; else DB.todos.push(t); saveTodos(); saved = true; sh.close();
-    if (a === 'ok' && t.time && todoAt(t) > Date.now()) toast(`🔔 ${whenTxt(todoAt(t))}・${modeTxt(t.modes)}`); else if (a === 'done' && t.done) buzz(30); }); }); }
+    if (a === 'ok' && t.time && todoAt(t) > Date.now()) { toast(`🔔 ${whenTxt(todoAt(t))}・${modeTxt(t.modes)}`); needNotif(); } else if (a === 'done' && t.done) buzz(30); }); }); }
 /* 條列清單編輯器（代辦、計劃、注意事項共用）：打勾、改字、刪除、拖曳排序 */
 function listEditor(k, L, ph) { return `<div class="lsEd" data-ls="${k}"><div class="lsL">${L.map((x, i) => `<div class="lsR ${x.done ? 'done' : ''}" data-i="${i}"><span class="grip"></span><button class="lsC" data-la="chk">${x.done ? '✓' : ''}</button><input class="grow" value="${esc(x.t)}" data-la="txt"><button class="ic" data-la="rm">✕</button></div>`).join('')}</div>
   <div class="lsAdd"><input placeholder="${esc(ph || '新增一項')}" data-la="new" enterkeyhint="done"><button class="btn sm" data-la="add">＋</button></div></div>`; }
@@ -5407,7 +5460,7 @@ function evSheet(x) { const sh = sheet({title: '📱 手機日曆'}); sh.body.in
 function editPlan(src, day, occK, startT) { return new Promise(res => { const isNew = !src; const p = src ? JSON.parse(JSON.stringify(src)) : {id: 'p' + uid(), title: '', kind: 'work', color: '', date: day || ymd(new Date()), end: '', allDay: false, start: startT || '09:00', stop: startT ? String(Math.min(23, +startT.slice(0, 2) + 1)).padStart(2, '0') + startT.slice(2) : '10:00', rep: {type: 'none', until: ''}, remind: [10], rmode: ['notif'], type: 'list', items: [], text: '', loc: '', room: '', ntype: 'list', nitems: [], ntext: '', ex: {}, t: Date.now()};
   let saved = false, why = ''; const sh = sheet({title: isNew ? '新增計劃' : '編輯計劃', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del">刪除</button><button class="btn" data-a="cal">📱 日曆</button>'}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { res(saved); }});
   const draw = () => { const r = p.rep || {type: 'none'};
-    sh.body.innerHTML = `<div class="field"><label>標題</label><input id="plTi" value="${esc(p.title)}" placeholder="例如：週會、讀第 3 章、HPLC 校正"></div>
+    sh.body.innerHTML = `<div class="field"><label>標題</label><input id="plTi" value="${esc(p.title)}" placeholder="例如：週會、讀第 3 章、看牙醫"></div>
       <div class="chipRow">${KINDS.map(([id, ic, n, c]) => `<button class="chip ${p.kind === id ? 'on' : ''}" data-kd="${id}" style="--kc:${c}">${ic} ${n}</button>`).join('')}</div>
       <div class="fld2" style="margin-top:.7rem"><button class="tpBtn" data-a="date"><small>${p.end ? '開始日' : '日期'}</small><b>${dayLabel(p.date)}</b></button><button class="tpBtn" data-a="end"><small>結束日（跨天才填）</small><b>${p.end ? dayLabel(p.end) : '同一天'}</b></button></div>
       <div class="setR card"><div class="t"><b>整天</b></div><button class="sw2 ${p.allDay ? 'on' : ''}" data-a="allDay"></button></div>
@@ -5415,12 +5468,13 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
       <div class="setR card col"><div class="t"><b>重複</b></div><div class="seg grid3" data-seg="rep">${REPS.map(([v, n]) => `<button data-v="${v}" class="${r.type === v ? 'on' : ''}">${n}</button>`).join('')}</div>${r.type !== 'none' ? `<button class="btn sm" data-a="until" style="margin-top:.5rem">重複到：${r.until ? dayLabel(r.until) : '不限'}</button>` : ''}</div>
       <div class="h3">🔔 提醒</div><div class="chipRow">${REMS.map(([m, n]) => `<button class="chip ${(p.remind || []).includes(m) ? 'on' : ''}" data-rm="${m}">${n}</button>`).join('')}</div>
       ${(p.remind || []).length ? `<div class="modeG sm">${MODES.map(([id, ic, n, d]) => { const on = (p.rmode || []).includes(id), bl = modeBlocked(p.rmode || [], id); return `<button class="${on ? 'on' : ''} ${bl ? 'blk' : ''}" data-md="${id}"><i>${on ? '☑' : '☐'}</i><span><b>${ic} ${n}</b><small>${bl ? '⚠️ ' + bl : d}</small></span></button>`; }).join('')}</div><div class="small" style="${why ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${why || '提醒方式：' + modeTxt(p.rmode)}</div>` : ''}
-      <div class="h3">📍 地點・會議室</div><div class="fld2"><div class="field"><label>會議室</label><input id="plRm" value="${esc(p.room)}" placeholder="例如：3F 大會議室"></div><div class="field"><label>地點</label><input id="plLo" value="${esc(p.loc)}" placeholder="地址或地點名稱"></div></div>
-      ${p.loc ? `<button class="btn sm" data-a="map">🗺️ 在地圖上看「${esc(p.loc.slice(0, 14))}」</button>` : ''}
+      <div class="h3">📍 地點・會議室</div><div class="field"><label>會議室</label><input id="plRm" value="${esc(p.room)}" placeholder="例如：3F 大會議室"></div>
+      <div class="field"><label>地點</label><button class="locBtn ${p.loc ? 'has' : ''}" data-a="loc"><span class="gRi">${p.loc ? '📍' : '🗺️'}</span><span class="t"><b>${p.loc ? esc(p.loc) : '選擇地點'}</b><small>${p.loc ? esc(p.addr || (p.lat != null ? '已標在地圖上' : '只有文字（沒有標在地圖上）')) : '用地圖搜尋店名、公司或地址'}</small></span><span class="chev">›</span></button>
+      ${p.loc ? `<div class="locActs"><button class="btn sm" data-a="nav">🧭 導航</button><button class="btn sm" data-a="map">🗺️ Google 地圖</button><button class="btn sm" data-a="locX">✕ 清除</button></div>` : ''}</div>
       <div class="h3">📋 內容</div><div class="seg" data-seg="type"><button data-v="list" class="${p.type === 'list' ? 'on' : ''}">☑️ 條列清單</button><button data-v="text" class="${p.type === 'text' ? 'on' : ''}">📝 自行輸入</button></div>
       ${p.type === 'list' ? listEditor('it', p.items, '新增一項（議程、要讀的章節…）') : `<textarea id="plTx" rows="5" placeholder="內容…" style="margin-top:.6rem">${esc(p.text)}</textarea>`}
       <div class="h3">⚠️ 注意事項</div><div class="seg" data-seg="ntype"><button data-v="list" class="${p.ntype === 'list' ? 'on' : ''}">☑️ 條列清單</button><button data-v="text" class="${p.ntype === 'text' ? 'on' : ''}">📝 自行輸入</button></div>
-      ${p.ntype === 'list' ? listEditor('nt', p.nitems, '例如：帶筆電、穿無塵衣') : `<textarea id="plNx" rows="4" placeholder="注意事項…" style="margin-top:.6rem">${esc(p.ntext)}</textarea>`}
+      ${p.ntype === 'list' ? listEditor('nt', p.nitems, '例如：帶筆電、帶名片') : `<textarea id="plNx" rows="4" placeholder="注意事項…" style="margin-top:.6rem">${esc(p.ntext)}</textarea>`}
       ${!isNew && occK && (p.rep || {}).type !== 'none' ? `<button class="btn block danger" data-a="skipOcc" style="margin-top:1rem">只刪除 ${dayLabel(occK)} 這一次</button>` : ''}`;
     bindList(sh.body, 'it', p.items, () => { sync(); draw(); }); bindList(sh.body, 'nt', p.nitems, () => { sync(); draw(); }); };
   const sync = () => { const g = id => $(id, sh.body); if (g('#plTi')) p.title = g('#plTi').value.trim(); if (g('#plRm')) p.room = g('#plRm').value.trim(); if (g('#plLo')) p.loc = g('#plLo').value.trim(); if (g('#plTx')) p.text = g('#plTx').value; if (g('#plNx')) p.ntext = g('#plNx').value; };
@@ -5432,14 +5486,16 @@ function editPlan(src, day, occK, startT) { return new Promise(res => { const is
     else if (d.a === 'date') { const k = await datePick(p.date); if (k) { p.date = k; if (p.end && p.end < k) p.end = ''; } } else if (d.a === 'end') { const k = await datePick(p.end || p.date); if (k) p.end = k > p.date ? k : ''; }
     else if (d.a === 'allDay') p.allDay = !p.allDay; else if (d.a === 'start' || d.a === 'stop') { const v = await timePick(p[d.a]); if (v != null) p[d.a] = v; }
     else if (d.a === 'until') { const k = await datePick(p.rep.until || p.date); p.rep.until = k && k >= p.date ? k : ''; }
-    else if (d.a === 'map') { openUrl('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.loc)); return; }
+    else if (d.a === 'map') { openUrl(gmUrl(p)); return; } else if (d.a === 'nav') { openUrl(navUrl(p)); return; }
+    else if (d.a === 'loc') { sync(); const r = await locPick(p); if (r === undefined) return; Object.assign(p, r); }
+    else if (d.a === 'locX') { Object.assign(p, {loc: '', addr: '', lat: null, lon: null, gid: ''}); }
     else if (d.a === 'skipOcc') { const o = DB.plans.find(x => x.id === p.id); if (o) { (o.ex = o.ex || {})[occK] = 1; savePlans(); saved = true; sh.close(); toast('已刪除 ' + dayLabel(occK) + ' 這一次'); } return; }
     else return; draw(); });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); sync();
     if (b.dataset.a === 'del') { if (!await ask(`刪除「${p.title || '這個計劃'}」${(p.rep || {}).type !== 'none' ? '（包含所有重複）' : ''}？`, '刪除', true)) return; const i = DB.plans.findIndex(x => x.id === p.id), old = DB.plans.splice(i, 1)[0]; savePlans(); saved = true; sh.close(); toastUndo('已刪除計劃', () => { DB.plans.push(old); savePlans(); renderPlan(); }); return; }
     if (b.dataset.a === 'cal') { toPhoneCal(p); return; }
     if (!p.title) { toast('請輸入標題'); return; } if (!p.allDay && p.start && p.stop && p.stop <= p.start && !p.end) { if (!await ask('結束時間比開始早，要當成跨到隔天嗎？', '是，跨到隔天')) return; const x = ymdDate(p.date); x.setDate(x.getDate() + 1); p.end = ymd(x); }
-    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); }); }); }
+    p.t = Date.now(); const i = DB.plans.findIndex(x => x.id === p.id); if (i >= 0) DB.plans[i] = p; else DB.plans.push(p); savePlans(); saved = true; sh.close(); toast('✅ 已儲存「' + p.title + '」'); if ((p.remind || []).length) needNotif(); }); }); }
 /* 加到手機日曆（App：系統的新增行程畫面；網頁：Google 日曆網頁） */
 function toPhoneCal(p) { const b = p.allDay ? ymdDate(p.date) : new Date(p.date + 'T' + (p.start || '09:00') + ':00'), e = p.allDay ? (() => { const x = ymdDate(p.end || p.date); x.setDate(x.getDate() + 1); return x; })() : new Date((p.end || p.date) + 'T' + (p.stop || p.start || '10:00') + ':00');
   const desc = [p.type === 'list' ? (p.items || []).map(i => '・' + i.t).join('\n') : p.text, p.ntype === 'list' ? (p.nitems || []).map(i => '⚠️ ' + i.t).join('\n') : p.ntext].filter(Boolean).join('\n\n'), loc = [p.room, p.loc].filter(Boolean).join('・');
@@ -5513,7 +5569,7 @@ function renderProg() { const box = $('#progBody'); if (!box) return; const now 
     ${al.length ? `<div class="pgAl card"><b>🔔 進度提醒</b>${al.slice(0, 8).map(([i, t, id, a]) => `<button class="pgAR" data-p="${id}" data-a="${a || 'open'}"><span>${i}</span><span class="grow">${esc(t)}</span><span class="acDGo">›</span></button>`).join('')}</div>` : ''}
     ${calMonth(GV.ym[0], GV.ym[1], {sel: GV.day, cell, extra: 'pgCal'})}
     <div class="pgLg small muted"><span><i style="--c:#4f7a3a"></i>完成</span><span><i style="--c:#c98a2b"></i>部分</span><span><i style="--c:#b8452f"></i>沒完成／未確認</span><span><i style="--c:var(--border)"></i>預定</span></div>
-    <div class="h3">專案（${live.length}）</div>${live.length ? live.map(projCard).join('') : '<div class="empty mealEmpty"><span class="big">📈</span>還沒有專案<br><span class="small">例如：讀完一本書 300 頁、兩週內寫完 SOP、準備證照考試</span></div>'}`;
+    <div class="h3">專案（${live.length}）</div>${live.length ? live.map(projCard).join('') : '<div class="empty mealEmpty"><span class="big">📈</span>還沒有專案<br><span class="small">例如：讀完一本書 300 頁、兩週內寫完報告、準備證照考試</span></div>'}`;
 }
 const planColorP = p => p.color || (p.kind === 'study' ? '#3f6185' : '#a2613a');
 function projCard(p) { const s = projStat(p), ps = PSTAT[s.st]; return `<button class="pjC card" data-p="${p.id}" data-a="open"><div class="pjH"><span class="pgPI" style="--c:${planColorP(p)}">${esc(p.icon || '📁')}</span><span class="grow"><b>${esc(p.name)}</b><small>${p.kind === 'study' ? '📚 學習' : '💼 工作'}・${p.start.slice(5).replace('-', '/')}–${p.end.slice(5).replace('-', '/')}${s.daysLeft && s.st !== 'done' ? '・剩 ' + s.daysLeft + ' 天' : ''}</small></span><span class="pjS" style="--c:${ps[2]}">${ps[0]} ${ps[1]}</span></div>
@@ -5539,7 +5595,7 @@ function editProj(src) { return new Promise(res => { const isNew = !src, t0 = ne
   const p = src ? JSON.parse(JSON.stringify(src)) : {id: 'j' + uid(), name: '', kind: 'study', icon: '📚', color: '', start: ymd(t0), end: ymd(t1), unit: '頁', total: 100, skip: 'off', tpl: '', checkAt: '', days: {}, ms: [], prio: 'mid', arch: false, t: Date.now()};
   let saved = false; const sh = sheet({title: isNew ? '新增專案' : '專案設定', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '建立並排好每天進度' : '儲存'}</button>`, onClose() { res(saved); }});
   const draw = () => { const n = projDays(p).length, per = n ? (+p.total || 0) / n : 0;
-    sh.body.innerHTML = `<div class="fld2"><button class="tyC lg" data-a="icon" style="--c:${planColorP(p)}">${esc(p.icon)}</button><div class="field grow"><label>專案名稱</label><input id="pjN" value="${esc(p.name)}" placeholder="例如：讀完《層析原理》、寫完 HPLC SOP"></div></div>
+    sh.body.innerHTML = `<div class="fld2"><button class="tyC lg" data-a="icon" style="--c:${planColorP(p)}">${esc(p.icon)}</button><div class="field grow"><label>專案名稱</label><input id="pjN" value="${esc(p.name)}" placeholder="例如：讀完一本小說、寫完企劃書"></div></div>
       <div class="seg" data-seg="kind"><button data-v="study" class="${p.kind === 'study' ? 'on' : ''}">📚 學習</button><button data-v="work" class="${p.kind === 'work' ? 'on' : ''}">💼 工作</button></div>
       <div class="fld2" style="margin-top:.7rem"><button class="tpBtn" data-a="start"><small>開始</small><b>${dayLabel(p.start)}</b></button><button class="tpBtn" data-a="end"><small>截止</small><b>${dayLabel(p.end)}</b></button></div>
       <div class="fld2"><div class="field"><label>總量</label><input id="pjT" type="number" inputmode="decimal" value="${esc(p.total)}"></div><div class="field"><label>單位</label><select id="pjU">${UNITS.map(u => `<option ${p.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
@@ -5791,7 +5847,7 @@ var Upd = {
    ============================================================ */
 const APP_ICONS = ["<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"d1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f3b45b\"/><stop offset=\"1\" stop-color=\"#d8783c\"/></linearGradient><linearGradient id=\"n1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3a4a7a\"/><stop offset=\"1\" stop-color=\"#1f2747\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#d1)\"/><path d=\"M108 0V108H0Z\" fill=\"url(#n1)\"/>\n<circle cx=\"34\" cy=\"30\" r=\"7\" fill=\"#fff4d6\"/><g stroke=\"#fff4d6\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M34 18v4M34 38v4M22 30h4M42 30h4M25.5 21.5l2.8 2.8M39.7 35.7l2.8 2.8M25.5 38.5l2.8-2.8M39.7 24.3l2.8-2.8\"/></g>\n<path d=\"M86 84a8 8 0 1 1-5.5-13.5 6.3 6.3 0 0 0 5.5 13.5z\" fill=\"#f4e7c3\"/><circle cx=\"70\" cy=\"88\" r=\"1.2\" fill=\"#f4e7c3\"/><circle cx=\"88\" cy=\"66\" r=\"1.1\" fill=\"#f4e7c3\"/><circle cx=\"78\" cy=\"94\" r=\".9\" fill=\"#f4e7c3\"/>\n<circle cx=\"54\" cy=\"56\" r=\"21\" fill=\"#fbf6ea\" stroke=\"#3a2e22\" stroke-width=\"3\"/><g stroke=\"#3a2e22\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M54 39v3M54 70v3M37 56h3M68 56h3\"/></g>\n<path d=\"M54 56V45M54 56l8 5\" stroke=\"#a2613a\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"56\" r=\"2.6\" fill=\"#3a2e22\"/>\n<path d=\"M38 36l-5-5M70 36l5-5\" stroke=\"#3a2e22\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#c0703f\"/><stop offset=\"1\" stop-color=\"#94512b\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g2)\"/>\n<circle cx=\"35\" cy=\"30\" r=\"8\" fill=\"#f2d9a6\"/><circle cx=\"73\" cy=\"30\" r=\"8\" fill=\"#f2d9a6\"/>\n<rect x=\"27\" y=\"32\" width=\"54\" height=\"50\" rx=\"6\" fill=\"#fbf6ea\"/><rect x=\"27\" y=\"32\" width=\"54\" height=\"13\" rx=\"6\" fill=\"#e8a94f\"/><rect x=\"27\" y=\"40\" width=\"54\" height=\"5\" fill=\"#e8a94f\"/>\n<g fill=\"#d9c8a8\"><rect x=\"33\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"44\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"55\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"66\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"33\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"66\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"33\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"44\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"55\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/></g>\n<rect x=\"44\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\" fill=\"#5f8a4a\"/><rect x=\"55\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\" fill=\"#4a4f8c\"/>\n<circle cx=\"72\" cy=\"74\" r=\"12\" fill=\"#3a2e22\"/><path d=\"M66.5 74.5l4 4 7.5-8\" fill=\"none\" stroke=\"#fbf6ea\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M54 22v-5M51 17h6\" stroke=\"#f2d9a6\" stroke-width=\"2.6\" stroke-linecap=\"round\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><rect width=\"108\" height=\"108\" fill=\"#5f6f3f\"/>\n<g><rect x=\"26\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/><rect x=\"46\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/><rect x=\"66\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/>\n<rect x=\"26\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/><rect x=\"46\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#fbf6ea\"/><rect x=\"66\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#3a4a7a\"/>\n<rect x=\"26\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#3a4a7a\"/><rect x=\"46\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/><rect x=\"66\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/></g>\n<circle cx=\"54\" cy=\"54\" r=\"5.5\" fill=\"#3a2e22\"/><path d=\"M54 54V36M54 54l11 8\" stroke=\"#3a2e22\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"54\" r=\"2\" fill=\"#fbf6ea\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g4\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4b3a2a\"/><stop offset=\"1\" stop-color=\"#2b2118\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g4)\"/><circle cx=\"54\" cy=\"56\" r=\"24\" fill=\"none\" stroke=\"#5c4a37\" stroke-width=\"7\"/>\n<circle cx=\"54\" cy=\"56\" r=\"24\" fill=\"none\" stroke=\"#e0a066\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-dasharray=\"113 151\" transform=\"rotate(-90 54 56)\"/>\n<path d=\"M44 57l7 7 13-14\" fill=\"none\" stroke=\"#fbf6ea\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M36 33l-5-5M72 33l5-5\" stroke=\"#e0a066\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"29\" r=\"2.4\" fill=\"#e0a066\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g5\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f6d7a7\"/><stop offset=\".55\" stop-color=\"#eba26a\"/><stop offset=\"1\" stop-color=\"#b8603a\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g5)\"/><rect y=\"70\" width=\"108\" height=\"38\" fill=\"#7a4a2a\"/><path d=\"M0 74c18-6 36-6 54 0s36 6 54 0v34H0z\" fill=\"#5d3a22\"/>\n<circle cx=\"54\" cy=\"66\" r=\"22\" fill=\"#fff4d6\"/><g stroke=\"#fff4d6\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M54 34v-6M30 44l-4-4M78 44l4-4M22 62h-6M86 62h6\"/></g>\n<rect x=\"0\" y=\"70\" width=\"108\" height=\"3\" fill=\"#7a4a2a\"/><path d=\"M54 66V52M54 66l9 0\" stroke=\"#a2613a\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"66\" r=\"2.6\" fill=\"#3a2e22\"/></svg>"];
 let APP_ICON = APP_ICONS[0];
-const GUIDE_V = 'a2aa3b24fb', GUIDE_META = {"al_home":[{"i":"al_home_0","t":[76.8,18.4]}],"sh_src":[{"i":"sh_src_0","t":[81.1,95.9]},{"i":"sh_src_1","t":null}],"sh_cal":[{"i":"sh_cal_0","t":[35,34.3]},{"i":"sh_cal_1","t":null}],"al_add":[{"i":"al_add_0","t":[15,8.7]},{"i":"al_add_1","t":[80.9,64.4]},{"i":"al_add_2","t":null}],"al_cat":[{"i":"al_cat_0","t":[89.7,10.8]},{"i":"al_cat_1","t":null}],"al_snd":[{"i":"al_snd_0","t":[50,30.1]},{"i":"al_snd_1","t":[73.3,47.6]},{"i":"al_snd_2","t":null}],"al_sleep":[{"i":"al_sleep_0","t":[86.2,48.5]},{"i":"al_sleep_1","t":null}],"al_nap":[{"i":"al_nap_0","t":[38.3,8.7]},{"i":"al_nap_1","t":null}],"al_quick":[{"i":"al_quick_0","t":null}],"td_home":[{"i":"td_home_0","t":[50,34.8]},{"i":"td_home_1","t":null}],"td_add":[{"i":"td_add_0","t":[15,8.7]},{"i":"td_add_1","t":null}],"td_mode":[{"i":"td_mode_0","t":[26.8,34.3]},{"i":"td_mode_1","t":null}],"td_post":[{"i":"td_post_0","t":[83.6,76.1]},{"i":"td_post_1","t":null}],"pl_m":[{"i":"pl_m_0","t":[11.9,8.8]}],"pl_d":[{"i":"pl_d_0","t":null}],"pl_y":[{"i":"pl_y_0","t":[88,8.8]},{"i":"pl_y_1","t":null}],"pl_add":[{"i":"pl_add_0","t":[15,15.3]},{"i":"pl_add_1","t":null}],"pg_add":[{"i":"pg_add_0","t":[15,8.7]},{"i":"pg_add_1","t":null}],"pg_home":[{"i":"pg_home_0","t":[67.8,22.2]}],"pg_chk":[{"i":"pg_chk_0","t":null}],"pg_det":[{"i":"pg_det_0","t":[50,51.4]},{"i":"pg_det_1","t":null}],"set_perm":[{"i":"set_perm_0","t":null}],"set_brand":[{"i":"set_brand_0","t":[50,63.7]},{"i":"set_brand_1","t":null}],"set_upd":[{"i":"set_upd_0","t":[50,51.8]},{"i":"set_upd_1","t":null}]};
+const GUIDE_V = '722d794571', GUIDE_META = {"al_home":[{"i":"al_home_0","t":[76.8,18.4]}],"sh_src":[{"i":"sh_src_0","t":[81.1,95.9]},{"i":"sh_src_1","t":null}],"sh_cal":[{"i":"sh_cal_0","t":[35,34.3]},{"i":"sh_cal_1","t":null}],"al_add":[{"i":"al_add_0","t":[15,8.7]},{"i":"al_add_1","t":[80.9,64.4]},{"i":"al_add_2","t":null}],"al_cat":[{"i":"al_cat_0","t":[89.7,10.8]},{"i":"al_cat_1","t":null}],"al_snd":[{"i":"al_snd_0","t":[50,30.4]},{"i":"al_snd_1","t":[73.3,47.6]},{"i":"al_snd_2","t":null}],"al_sleep":[{"i":"al_sleep_0","t":[86.2,48.5]},{"i":"al_sleep_1","t":null}],"al_nap":[{"i":"al_nap_0","t":[38.3,8.7]},{"i":"al_nap_1","t":null}],"al_quick":[{"i":"al_quick_0","t":null}],"al_ring":[{"i":"al_ring_0","t":null}],"td_home":[{"i":"td_home_0","t":[50,34.8]},{"i":"td_home_1","t":null}],"td_add":[{"i":"td_add_0","t":[15,8.7]},{"i":"td_add_1","t":null}],"td_mode":[{"i":"td_mode_0","t":[26.8,34.3]},{"i":"td_mode_1","t":null}],"td_post":[{"i":"td_post_0","t":[83.6,76.2]},{"i":"td_post_1","t":null}],"pl_m":[{"i":"pl_m_0","t":[11.9,8.6]}],"pl_d":[{"i":"pl_d_0","t":null}],"pl_y":[{"i":"pl_y_0","t":[88.1,8.6]},{"i":"pl_y_1","t":null}],"pl_add":[{"i":"pl_add_0","t":[15,14.9]},{"i":"pl_add_1","t":null}],"pl_loc":[{"i":"pl_loc_0","t":[50,41.6]},{"i":"pl_loc_1","t":[50,26.6]},{"i":"pl_loc_2","t":null}],"pg_add":[{"i":"pg_add_0","t":[15,8.7]},{"i":"pg_add_1","t":null}],"pg_home":[{"i":"pg_home_0","t":[67.8,22.2]}],"pg_chk":[{"i":"pg_chk_0","t":null}],"pg_det":[{"i":"pg_det_0","t":[50,51.4]},{"i":"pg_det_1","t":null}],"set_perm":[{"i":"set_perm_0","t":null}],"set_nchk":[{"i":"set_nchk_0","t":null}],"set_brand":[{"i":"set_brand_0","t":[50,63.7]},{"i":"set_brand_1","t":null}],"set_upd":[{"i":"set_upd_0","t":[50,51.7]},{"i":"set_upd_1","t":null}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -5828,25 +5884,28 @@ const GUIDE = {
     {t: '⑤ 鈴聲與 AI 語音', h: () => GS('al_snd') + gCap('鈴聲可選：預設、手機鈴聲、上傳音樂、<b>文字轉語音</b>', '手機內建語音可以調高音調變成小朋友的聲音', 'AI 語音可選「調皮小男孩」等風格（需要 Gemini 金鑰）')},
     {t: '⑥ 睡眠模式', h: () => GS('al_sleep') + gCap('打開開關＝開啟手機勿擾，只有鬧鐘會響', '第一個鬧鐘響時自動關閉，或在「設定」指定幾點關', '第一次使用要允許「勿擾權限」')},
     {t: '⑦ 小睡片刻', h: () => GS('al_nap') + gCap('按 <b>😴 小睡</b> 選幾分鐘，馬上建立一個鬧鐘', '響完會自動刪除')},
-    {t: '⑧ 快速開關', h: () => GS('al_quick') + gCap('通知列可以常駐「下一個鬧鐘」和分類開關', '控制中心可以加入「鬧鐘群組 1～4」和「睡眠模式」按鈕', '桌面小工具：長按桌面 → 小工具 → 選這個 App')}]},
+    {t: '⑧ 快速開關', h: () => GS('al_quick') + gCap('通知列可以常駐「下一個鬧鐘」和分類開關', '控制中心可以加入「鬧鐘群組 1～4」和「睡眠模式」按鈕', '桌面小工具：長按桌面 → 小工具 → 選這個 App')},
+    {t: '⑨ 響鈴與關閉方式', h: () => GS('al_ring') + gCap('螢幕關著：一律滿版響鈴', '正在用手機：上方跳出卡片，不打斷你，<b>往上滑掉＝關閉</b>（需要「顯示在其他 App 上層」權限）', '設定 → 鬧鐘 →「關閉鬧鐘的方式」可選按鈕或向上滑動')}]},
   todo: {title: '📝 代辦事項 使用說明', steps: [
     {t: '① 月曆看每天的代辦', h: () => GS('td_home') + gCap('格子裡顯示還沒完成幾件，✓＝全部完成', '點日子只看那天，再點一次看整個月', '最上面會列出逾期未完成的代辦')},
     {t: '② 新增代辦', h: () => GS('td_add') + gCap('選日期、提醒時間', '內容可以選 <b>條列清單</b>（可打勾、拖曳排序）或 <b>直接寫內容</b>')},
-    {t: '③ 提醒方式（可複選）', h: () => GS('td_mode') + gCap('📳 震動提醒、📳 震動＋通知、🔔 通知、🖥️ 全螢幕通知', '震動代表不響鈴，所以和「通知（響鈴）」不能同時選，App 會自動幫你換掉並說明', '全螢幕通知可以和任何一種一起用')},
+    {t: '③ 提醒方式（可複選）', h: () => GS('td_mode') + gCap('📳 震動提醒、📳 震動＋通知、🔔 通知、🖥️ 全螢幕', '震動代表不響鈴，所以和「通知（響鈴）」不能同時選，App 會自動幫你換掉並說明', '全螢幕可以和任何一種一起用')},
     {t: '④ 完成與延期', h: () => GS('td_post') + gCap('左邊圓圈打勾＝完成（5 秒內可以復原）', '「⏩ 延期」可選 10 分鐘後、明天、自己選日期時間', '延期紀錄會保留在代辦裡')}]},
   plan: {title: '🗓️ 計劃 使用說明', steps: [
     {t: '① 六種檢視', h: () => GS('pl_m', 'pl_d') + gCap('上方切換 <b>日、週、月、三個月、半年、整年</b>', '日檢視有 24 小時時間軸，會標出當天班別的上下班時間', '點時間軸空白處就在那個時間新增')},
     {t: '② 長期規劃', h: () => GS('pl_y') + gCap('三個月／半年／整年用小月曆看密度，顏色越深越忙', '點日期跳到那天，點月份標題跳到月檢視')},
     {t: '③ 新增計劃', h: () => GS('pl_add') + gCap('標題、類別（工作／學習／會議／生活）、日期時間、重複', '提醒可選多個時間點，提醒方式和代辦一樣', '會議室、地點、內容（清單或文字）、注意事項（清單或文字）')},
-    {t: '④ 手機日曆・Google 日曆', h: () => gCap('按 <b>📱 日曆</b> 開啟連動，手機上的行程（含 Google 日曆）會一起顯示', '只讀取不修改；計劃可以按「加到手機日曆」送過去')}]},
+    {t: '④ 地點：地圖搜尋', h: () => GS('pl_loc') + gCap('按「地點」打開地圖，和日日帳本一樣用 Google 地圖的方式搜尋', '也可以拖動地圖讓 📍 對準，或長按地圖選點', '選好後可以直接 🧭 導航、開 Google 地圖')},
+    {t: '⑤ 手機日曆・Google 日曆', h: () => gCap('按 <b>📱 日曆</b> 開啟連動，手機上的行程（含 Google 日曆）會一起顯示', '只讀取不修改；計劃可以按「加到手機日曆」送過去')}]},
   prog: {title: '📈 進度追蹤 使用說明', steps: [
     {t: '① 新增專案', h: () => GS('pg_add') + gCap('輸入總量和單位（例如 300 頁），選開始和截止日', '可以避開休假日、國定假日或週末', '自動平均分配成每天的進度，也能自己改每一天')},
     {t: '② 每晚確認', h: () => GS('pg_home', 'pg_chk') + gCap('首頁列出今天每個專案要做的事，直接按 ✅ ◐ ✕', '每晚（預設 21:00）會提醒你確認', '沒做完的可以平均分到之後或加到下一天')},
     {t: '③ 落後警告與燃盡圖', h: () => GS('pg_det') + gCap('狀態：超前、正常、稍微落後、落後、逾期', '燃盡圖比較預定和實際剩餘量，預估完成日', '連續完成天數、專注時間、里程碑、報告都在這裡')}]},
   set: {title: '⚙️ 設定 使用說明', steps: [
     {t: '① 權限', h: () => GS('set_perm') + gCap('通知、精確鬧鐘、全螢幕通知、不限制電池：<b>鬧鐘準時響一定要開</b>', '勿擾權限、修改系統設定給睡眠模式用（勿擾、黑白、調暗），讀取日曆給計劃頁用', '每個權限下面都寫了用到的 Android API')},
-    {t: '② App 名稱與圖示', h: () => GS('set_brand') + gCap('設定 → 外觀 → App 名稱與圖示', '5 個名稱、5 個圖示自由搭配，桌面上的名稱和圖示會一起換')},
-    {t: '③ 版本與更新', h: () => GS('set_upd') + gCap('開啟時自動檢查 GitHub 上的新版本，介面更新不用重裝', '「下載 APK」可以選最新版或任一舊版', '「分享這個 App」傳下載連結或 QR Code 給朋友')}]}
+    {t: '② 通知檢查', h: () => GS('set_nchk') + gCap('提醒沒跳出來時，到 設定 → 權限 →「🩺 通知檢查」', '會列出哪個權限或通知類別被關掉，按「開啟」直接去改', '最下面可以 5 秒後測試通知、震動、全螢幕')},
+    {t: '③ App 名稱與圖示', h: () => GS('set_brand') + gCap('設定 → 外觀 → App 名稱與圖示', '5 個名稱、5 個圖示自由搭配，桌面上的名稱和圖示會一起換')},
+    {t: '④ 版本與更新', h: () => GS('set_upd') + gCap('開啟時自動檢查 GitHub 上的新版本，介面更新不用重裝', '「下載 APK」可以選最新版或任一舊版', '「分享這個 App」傳下載連結或 QR Code 給朋友')}]}
 };
 function openGuide(kind) {
   const G = GUIDE[kind]; let i = 0, dir = 1, stop = () => {}; buzz(10);
@@ -5880,7 +5939,7 @@ async function loadData() {
 const sndSpec = s => { s = s || S.defSound; if (!s || s.k === 'def') return ''; if (s.k === 'sys') return s.uri || ''; return 'file:' + s.f; };
 function trigFromAlarm(a, at) { const c = acatOf(a.cat) || {name: '鬧鐘', icon: '⏰'};
   return {id: 'al_' + a.id + '_' + at, ref: a.id, at, kind: 'alarm', title: a.label || c.name, body: c.icon + ' ' + c.name + '・' + ruleTxt(a), time: a.time, sound: sndSpec(a.sound), sndName: sndName(a.sound || S.defSound),
-    catId: a.cat, vib: a.vib !== false && S.alarmVib !== false, ramp: a.ramp == null ? !!S.ramp : !!a.ramp, snooze: a.snooze || S.snoozeMin || 5, ring: a.ring || S.ringMin || 10, sleepOff: S.sleepOffFirst !== false && a.sleepOff !== false, icon: c.icon, cat: c.name}; }
+    catId: a.cat, vib: a.vib !== false && S.alarmVib !== false, ramp: a.ramp == null ? !!S.ramp : !!a.ramp, snooze: a.snooze || S.snoozeMin || 5, ring: a.ring || S.ringMin || 10, sleepOff: S.sleepOffFirst !== false && a.sleepOff !== false, icon: c.icon, cat: c.name, dismiss: S.ringDismiss || 'btn', show: S.ringShow || 'auto'}; }
 function buildTriggers() { const now = Date.now(), T = [], H = now + 45 * 864e5;
   DB.alarms.forEach(a => { if (!alarmLive(a)) return; alarmNext(a, now, 60, 46).forEach(at => { if (at < H) T.push(trigFromAlarm(a, at)); }); });
   const toHM = t => t.split(':').map(Number);
@@ -5932,7 +5991,7 @@ const PERMS = [
   ['cal', '📅', '讀取日曆', '在計劃頁顯示手機／Google 日曆', 'READ_CALENDAR・CalendarContract'],
   ['write', '☀️', '修改系統設定', '睡眠模式調暗螢幕亮度', 'WRITE_SETTINGS・Settings.System.SCREEN_BRIGHTNESS'],
   ['battery', '🔋', '不限制電池用量', '避免手機省電把鬧鐘擋掉（建議開啟）', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'],
-  ['overlay', '🪟', '顯示在其他 App 上層', '部分手機（小米、OPPO）全螢幕響鈴需要', 'SYSTEM_ALERT_WINDOW（選用）']
+  ['overlay', '🪟', '顯示在其他 App 上層', '用手機時鬧鐘跳出上方卡片，往上滑掉＝關閉', 'SYSTEM_ALERT_WINDOW・WindowManager TYPE_APPLICATION_OVERLAY']
 ];
 function permState() { if (!IS_APP || !NB.permState) return null; try { return JSON.parse(NB.permState()); } catch (e) { return null; } }
 function refreshAll() { if (curTab === 'Alarm') renderAlarm(); else if (curTab === 'Todo') renderTodo(); else if (curTab === 'Plan') renderPlan(); else if (curTab === 'Prog') renderProg(); else if (curTab === 'Set') renderSet(); }
@@ -5962,6 +6021,8 @@ function renderSet() {
     <button class="setR" data-a="todoSnd" style="width:100%;text-align:left"><div class="t"><b>代辦／計劃的通知音</b><small>${esc(S.todoSound ? sndName(S.todoSound) : '系統通知音')}</small></div><span class="chev">›</span></button>
     <div class="setR col"><div class="t"><b>預設小睡間隔</b></div>${seg('snoozeMin', [[3, '3'], [5, '5'], [10, '10'], [15, '15'], [20, '20 分']], S.snoozeMin)}</div>
     <div class="setR col"><div class="t"><b>沒按的話響多久</b><small>時間到自動小睡</small></div>${seg('ringMin', [[1, '1'], [5, '5'], [10, '10'], [20, '20'], [30, '30 分']], S.ringMin)}</div>
+    <div class="setR col"><div class="t"><b>關閉鬧鐘的方式</b><small>小睡一律用按鈕</small></div>${seg('ringDismiss', [['btn', '按「關閉」按鈕'], ['swipe', '向上滑動關閉']], S.ringDismiss || 'btn')}</div>
+    <div class="setR col"><div class="t"><b>正在用手機時</b><small>螢幕關著一律滿版。跳出通知時，往上滑掉＝關閉${IS_APP && (permState() || {}).overlay === false && (S.ringShow || 'auto') === 'auto' ? '<br><b style="color:var(--danger)">⚠️ 請到「權限」開啟「顯示在其他 App 上層」</b>' : ''}</small></div>${seg('ringShow', [['auto', '跳出通知'], ['full', '一樣滿版']], S.ringShow || 'auto')}</div>
     <div class="setR"><div class="t"><b>音量漸強</b></div>${sw('ramp', S.ramp)}</div><div class="setR"><div class="t"><b>鬧鐘震動</b></div>${sw('alarmVib', S.alarmVib !== false)}</div>
     ${row('quick', '⚡', '快速開關', '通知列、控制中心、桌面小工具')}${row('acats', '🗂️', '鬧鐘分類', DB.acats.map(c => c.icon + c.name).join('、'))}${row('sleep', '🌙', '睡眠模式', Sleep.desc())}</div></div>
   <div class="setG"><h3>進度追蹤</h3><div class="setC">
@@ -5970,6 +6031,7 @@ function renderSet() {
   <div class="setG"><h3>手機日曆・Google 日曆</h3><div class="setC">${row('cal', '📱', '連動手機日曆', IS_APP ? (S.calSync ? '已開啟・計劃頁會顯示手機上的行程' : '讀取手機上的日曆（含 Google 日曆）') : '安裝 App 後可以讀取')}
     <div class="setR col"><div class="t"><b>一週從哪天開始</b></div>${seg('wkStart', [[0, '週日'], [1, '週一']], S.wkStart || 0)}</div></div></div>
   <div class="setG"><h3>權限與手機設定</h3><div class="setC">
+    ${row('ncheck', '🩺', '通知檢查', '代辦、計劃、進度沒跳通知時，按這裡找原因並測試')}
     ${IS_APP ? PERMS.map(([k, ic, n, d, api]) => { const ok = ps ? ps[k] : null; return `<div class="setR pmR"><span class="gRi">${ic}</span><div class="t"><b>${n} <span class="pmS ${ok ? 'ok' : 'no'}">${ok == null ? '—' : ok ? '已允許' : '未允許'}</span></b><small>${d}</small><small class="pmApi">${api}</small></div><button class="btn sm ${ok ? '' : 'pri'}" data-perm="${k}">${ok ? '設定' : '開啟'}</button></div>`; }).join('')
       + row('appSet', '📲', '系統的 App 設定', '自啟動、背景執行（小米、OPPO、華為等手機要另外允許）')
       + `<div class="setR"><div class="t"><b>手機排程狀態</b><small id="schInfo">${(() => { try { const i = JSON.parse(NB.schedInfo()); return `已排 ${i.count} 個提醒・下一個 ${i.next ? whenTxt(i.next) : '無'}`; } catch (e) { return ''; } })()}</small></div><button class="btn sm" data-a="resync">重新排程</button></div>`
@@ -5981,6 +6043,7 @@ function renderSet() {
     <div class="setR col"><div class="t"><b>重點顏色</b><small>底色維持大地色系，只換按鈕與標題的顏色</small></div><div class="pal">${Object.keys(PALETTES).map(k => `<button data-pal="${k}" class="${S.palette === k ? 'on' : ''}"><i style="--c:${dark ? PALETTES[k].sd : PALETTES[k].sw}"></i>${PALETTES[k].name}</button>`).join('')}</div></div>
     <div class="setR"><div class="t"><b style="white-space:nowrap">介面大小</b></div>${seg('scale', [[90, '小'], [100, '標準'], [112, '大'], [125, '特大']], S.scale)}</div>
     <div class="setR col"><div class="t"><b>震動回饋強度</b><small>所有按鈕、切換、拖曳都會震動</small></div>${seg('hapLv', [[0, '關閉'], [1, '弱'], [2, '中'], [3, '強']], S.haptic === false ? 0 : S.hapLv)}</div></div></div>
+  <div class="setG"><h3>地圖</h3><div class="setC">${row('gkey', '🗺️', 'Google 地圖搜尋金鑰', S.gkey ? '✅ 已設定・選地點用 Google 地圖搜尋' : '未設定・目前用 OpenStreetMap（可和日日帳本共用金鑰）')}</div></div>
   <div class="setG"><h3>AI 金鑰（Gemini）</h3><div class="setC">
     <div class="setR col"><div class="t"><small>用在：照片／PDF 班表辨識、AI 語音鈴聲。免費申請，不用信用卡。</small></div>
       <div class="keyBox"><input id="sA" type="password" value="${esc(S.aikey)}" placeholder="貼上 API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeA">顯示</button></div>
@@ -5996,7 +6059,7 @@ function initSet() {
   box.addEventListener('change', e => { const t = e.target; if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } else if (t.id === 'sTm') { S.ttsModel = t.value; saveS(); } });
   box.addEventListener('input', e => { if (e.target.id === 'sA') { S.aikey = e.target.value.trim(); saveS(); } });
   box.addEventListener('click', async e => {
-    const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = ['scale', 'hapLv', 'snoozeMin', 'ringMin', 'wkStart'].includes(k) ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } saveS(); applyTheme(); renderSet(); dataChanged(); return; }
+    const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = ['scale', 'hapLv', 'snoozeMin', 'ringMin', 'wkStart'].includes(k) ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } if (k === 'ringShow' && S.ringShow === 'auto' && IS_APP) { const p = permState(); if (p && !p.overlay) setTimeout(async () => { if (await ask('跳出上方卡片需要「顯示在其他 App 上層」權限。\n沒有這個權限時，會改用一般通知（往旁邊滑掉＝關閉）。\n要前往開啟嗎？', '前往開啟')) NB.permAsk('overlay'); }, 200); } saveS(); applyTheme(); renderSet(); dataChanged(); return; }
     const pal = e.target.closest('[data-pal]'); if (pal) { S.palette = pal.dataset.pal; saveS(); applyTheme(); renderSet(); return; }
     const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw, cur = k === 'alarmVib' || k === 'progOn' ? S[k] !== false : !!S[k]; S[k] = !cur; saveS(); sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]); dataChanged(); return; }
     const pm = e.target.closest('[data-perm]'); if (pm) { if (pm.dataset.perm === 'notif' && !IS_APP) { webNotif(); return; } NB.permAsk(pm.dataset.perm); setTimeout(renderSet, 1500); return; }
@@ -6005,7 +6068,7 @@ function initSet() {
     else if (a === 'holUpd') { b.textContent = '更新中…'; await holUpdate(true); renderSet(); }
     else if (a === 'defSnd') { const s = await soundSheet(S.defSound, '起床囉'); if (s !== undefined) { S.defSound = s && s.k !== 'def' ? s : null; saveS(); dataChanged(); renderSet(); } }
     else if (a === 'todoSnd') { const s = await soundSheet(S.todoSound, '提醒你，該做事了'); if (s !== undefined) { S.todoSound = s && s.k !== 'def' ? s : null; saveS(); dataChanged(); renderSet(); } }
-    else if (a === 'acats') { await acatManage(); renderSet(); } else if (a === 'brand') await brandSheet(); else if (a === 'quick') await quickSheet(); else if (a === 'sleep') { await Sleep.settings(); renderSet(); }
+    else if (a === 'acats') { await acatManage(); renderSet(); } else if (a === 'brand') await brandSheet(); else if (a === 'quick') await quickSheet(); else if (a === 'ncheck') { await notifCheck(); renderSet(); } else if (a === 'gkey') { await gKeySheet(); renderSet(); } else if (a === 'sleep') { await Sleep.settings(); renderSet(); }
     else if (a === 'progAt') { const v = await timePick(S.progCheck || '21:00'); if (v) { S.progCheck = v; saveS(); dataChanged(); renderSet(); } }
     else if (a === 'cal') calSettings(); else if (a === 'appSet') NB.permAsk('app'); else if (a === 'resync') { syncSched(); setTimeout(renderSet, 300); toast('🔁 已重新排程'); } else if (a === 'webNotif') webNotif();
     else if (a === 'eyeA') { const i = $('#sA'); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? '顯示' : '隱藏'; }
@@ -6119,6 +6182,188 @@ async function impClaude() {
         sent = true; } catch (e2) { toast('❌ ' + e2.message, 3500); } render(); } });
   sh.foot.onclick = async () => { const map = parseShiftText($('#clT', sh.body).value); if (!Object.keys(map).length) return; const unk = [...new Set(Object.values(map).filter(v => !codeToType(v)))]; sh.close(); await impApply(map, unk); };
 }
+
+/* ---------- 通知檢查：權限、頻道、下一個提醒、最後一次提醒，加上 5 秒後測試 ---------- */
+const CH_NAMES = {alarm2: '鬧鐘', remind_snd: '通知（響鈴）', remind_vib: '震動＋通知', remind_full: '全螢幕提醒'};
+function notifCheck() { return new Promise(res => { const sh = sheet({title: '🩺 通知檢查', full: true, onClose() { clearInterval(tk); res(); }}); let tk = null;
+  const fmt = t => t ? new Date(t).toLocaleString('zh-TW', {hour12: false, month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit'}) : '—';
+  const draw = () => { let c = {}; try { c = IS_APP && NB.notifCheck ? JSON.parse(NB.notifCheck()) : {}; } catch (e) {}
+    const p = permState() || {}, L = [];
+    const line = (ok, t, s, btn) => `<div class="setR card"><span class="gRi">${ok ? '✅' : '⚠️'}</span><div class="t"><b>${t}</b><small>${s}</small></div>${btn || ''}</div>`;
+    if (!IS_APP) L.push('<div class="callout">網頁版只有開著頁面時會提醒，請安裝 Android App。</div>');
+    else {
+      L.push(line(c.notif !== false, '通知權限', c.notif === false ? '<b style="color:var(--danger)">關閉中：代辦、計劃、進度的通知全部不會出現</b>' : '已允許', c.notif === false ? '<button class="btn sm pri" data-p="notif">開啟</button>' : ''));
+      Object.entries(c.ch || {}).forEach(([id, im]) => { if (im === 0) L.push(line(false, '「' + (CH_NAMES[id] || id) + '」被關掉了', '這一類通知被你在系統設定裡關閉', `<button class="btn sm pri" data-ch="${id}">開啟</button>`)); });
+      L.push(line(c.exact !== false, '精確鬧鐘', c.exact === false ? '沒開會被系統延後' : '已允許', c.exact === false ? '<button class="btn sm pri" data-p="exact">開啟</button>' : ''));
+      L.push(line(!!p.battery, '不限制電池用量', p.battery ? '已允許' : '建議開啟，避免省電把提醒擋掉', p.battery ? '' : '<button class="btn sm pri" data-p="battery">開啟</button>'));
+      L.push(`<div class="h3" style="margin-top:.8rem">排程狀態</div>
+        <div class="setR card"><span class="gRi">🔔</span><div class="t"><b>下一個代辦／計劃／進度提醒</b><small>${fmt(c.nextR)}</small></div></div>
+        <div class="setR card"><span class="gRi">⏰</span><div class="t"><b>下一個鬧鐘</b><small>${fmt(c.nextA)}</small></div></div>
+        <div class="setR card"><span class="gRi">🕘</span><div class="t"><b>最後一次提醒</b><small>${c.last && c.last.at ? fmt(c.last.at) + '・' + esc(c.last.title || '') + (c.last.err ? '<br><b style="color:var(--danger)">沒顯示：' + esc(c.last.err) + '</b>' : '・已送出') : '還沒有提醒過'}</small></div></div>`);
+      if (/xiaomi|redmi|oppo|realme|vivo|huawei|honor|oneplus|samsung/i.test(c.brand || '')) L.push(`<div class="callout">${esc(c.brand)} 手機：請到「系統的 App 設定」允許<b>自動啟動／背景執行</b>，${/samsung/i.test(c.brand) ? '並在「電池 → 背景使用限制」把本 App 從「深度休眠」移除，' : ''}否則 App 被清掉後提醒可能不會出現。<br><button class="btn sm" data-p="app" style="margin-top:.4rem">開啟 App 設定</button></div>`);
+    }
+    L.push(`<div class="h3" style="margin-top:.8rem">5 秒後測試（可以先關螢幕）</div><div class="spk c3"><button data-t="notif"><span>🔔 通知</span></button><button data-t="vibn"><span>📳 震動</span></button><button data-t="full"><span>🖥️ 全螢幕</span></button></div>`);
+    sh.body.innerHTML = L.join(''); };
+  draw(); tk = setInterval(draw, 4000);
+  sh.body.onclick = e => { const b = e.target.closest('[data-p],[data-ch],[data-t]'); if (!b) return; buzz(12);
+    if (b.dataset.p) NB.permAsk(b.dataset.p); else if (b.dataset.ch) NB.openChannel(b.dataset.ch);
+    else { const m = b.dataset.t, at = Date.now() + 5000; const t = {id: 'test_' + at, ref: 'test', at, kind: 'todo', title: '🧪 測試提醒', body: '看到這則就代表提醒正常', modes: m === 'full' ? ['notif', 'full'] : [m], time: new Date(at).toTimeString().slice(0, 5), sound: sndSpec(S.todoSound)};
+      if (IS_APP && NB.testAlarm) { NB.testAlarm(JSON.stringify(t)); toast('🧪 5 秒後提醒'); } else { setTimeout(() => Web.fire(t), 5000); toast('🧪 5 秒後提醒（網頁版）'); } } }; }); }
+/* 存代辦／計劃時，通知權限關著就提醒去開（不然根本不會跳） */
+function needNotif() { if (!IS_APP) return; const p = permState(); if (!p || p.notif !== false) return;
+  setTimeout(async () => { if (await ask('⚠️ 手機的通知權限是關閉的，提醒不會跳出來。\n要現在開啟嗎？', '開啟通知')) NB.permAsk('notif'); }, 300); }
+
+/* ============================================================
+   地點：和日日帳本一樣的地圖（MapLibre + OpenFreeMap）與地點搜尋
+   有 Google Maps 金鑰：用 Google 地圖的方式搜尋（Places API New）；沒有：用 OpenStreetMap
+   ============================================================ */
+const OFM_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const FALLBACK_STYLE = {version: 8, sources: {osm: {type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap'}},
+  layers: [{id: 'bg', type: 'background', paint: {'background-color': '#e6dcc6'}}, {id: 'osm', type: 'raster', source: 'osm'}]};
+
+/* 網路請求：先用瀏覽器 fetch；在 App 內被擋（CORS 等）就改走原生連線 */
+const NBCB = {}; window.__nbHttp = (id, status, text) => { const f = NBCB[id]; if (f) { delete NBCB[id]; f({status, text}); } };
+function nbHttp(url, opt, timeout) { return new Promise((res, rej) => { const id = 'h' + uid(), tm = setTimeout(() => { delete NBCB[id]; rej(new Error('連線逾時，請確認網路')); }, timeout);
+  NBCB[id] = r => { clearTimeout(tm); if (!r.status) rej(new Error('網路連線失敗，請確認網路')); else res(r.text); };
+  NB.http(id, (opt && opt.method) || 'GET', url, JSON.stringify((opt && opt.headers) || {}), (opt && opt.body) || '', timeout); }); }
+async function jfetch(url, opt, timeout) {
+  timeout = timeout || 20000; const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout); let t, ok = true, st = 0;
+  try { const r = await fetch(url, Object.assign({signal: ctl.signal}, opt || {})); ok = r.ok; st = r.status; t = await r.text(); }
+  catch (e) { clearTimeout(tm); if (e && e.name === 'AbortError') throw new Error('連線逾時，請確認網路'); if (IS_APP && NB.http) t = await nbHttp(url, opt, timeout); else throw new Error('網路連線失敗，請確認網路'); }
+  finally { clearTimeout(tm); }
+  let j = null; try { j = JSON.parse(t); } catch (e) {} if (j == null) throw new Error(ok ? '伺服器回應格式不正確' : '伺服器錯誤 ' + st); return j;
+}
+
+/* ---------- 地圖樣式：繁體中文地名、暖色 3D 建築（同日日帳本） ---------- */
+async function mapStyle() {
+  let c = null; try { c = JSON.parse(localStorage.getItem('sp.style') || 'null'); } catch (e) {}
+  let st = c && c.st && Date.now() - c.t < 14 * 864e5 ? c.st : null;
+  if (!st) { try { st = await jfetch(OFM_STYLE, null, 15000); if (!st.layers) throw new Error('style'); try { localStorage.setItem('sp.style', JSON.stringify({t: Date.now(), st})); } catch (e) {} }
+    catch (e) { st = c && c.st ? c.st : null; } }
+  if (!st) return JSON.parse(JSON.stringify(FALLBACK_STYLE));
+  st = JSON.parse(JSON.stringify(st));
+  const ZH = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:zh-TW'], ['get', 'name'], ['get', 'name:zh'], ['get', 'name_en']];
+  st.layers.forEach(l => { const tf = l.layout && l.layout['text-field']; if (tf == null) return; const js = JSON.stringify(tf); if (/name/.test(js) && !/"ref"/.test(js)) l.layout['text-field'] = ZH; });
+  const b3 = st.layers.find(l => l.type === 'fill-extrusion'); if (b3) b3.paint = Object.assign({}, b3.paint, {'fill-extrusion-color': '#e3d6bf', 'fill-extrusion-opacity': .85});
+  return st;
+}
+let mapLibP = null;
+function loadMapLib() { if (!mapLibP) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre.css'; document.head.append(l); mapLibP = loadScript('vendor/maplibre.js', 'maplibregl').catch(e => { mapLibP = null; throw e; }); } return mapLibP; }
+
+/* ---------- 搜尋：Google Places API (New)；沒有金鑰用 OpenStreetMap ---------- */
+const GPC = new Map();
+const gHead = mask => ({'Content-Type': 'application/json', 'X-Goog-Api-Key': S.gkey, 'X-Goog-FieldMask': mask});
+function gErrHint(m, st) { m = String(m || '') + ' ' + String(st || '');
+  if (/API key not valid|API_KEY_INVALID/i.test(m)) return '金鑰不正確，請確認有完整複製（通常以 AIza 開頭）。';
+  if (/has not been used|is disabled|SERVICE_DISABLED|not enabled/i.test(m)) return '這個專案還沒啟用「Places API (New)」，請依教學啟用，等 1～2 分鐘再試。';
+  if (/billing/i.test(m)) return '專案還沒有設定帳單帳戶，請依教學完成。';
+  if (/blocked|API_KEY_SERVICE_BLOCKED/i.test(m)) return '金鑰的「API 限制」沒有勾選「Places API (New)」。';
+  if (/referer|referrer|IP address|Android app|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_ANDROID_APP_BLOCKED|API_KEY_IP_ADDRESS_BLOCKED/i.test(m)) return '金鑰的「應用程式限制」請改成「無」。';
+  if (/quota|RESOURCE_EXHAUSTED|rate/i.test(m)) return '已達用量上限，請稍後再試。';
+  return ''; }
+function gThrow(j) { if (j && j.error) { const m = j.error.message || j.error.status || '錯誤', h = gErrHint(m + JSON.stringify(j.error.details || ''), j.error.status); throw new Error(h || ('Google：' + m)); } }
+const cleanAddr = a => String(a || '').replace(/^\d{3,6}\s*/, '').replace(/^(台灣|臺灣)/, '');
+async function gPlaces(q, c, n) {
+  c = c || [23.9, 121]; const k = q + '|' + (+c[0]).toFixed(2) + ',' + (+c[1]).toFixed(2), h = GPC.get(k); if (h && Date.now() - h.t < 6e5) return h.r;
+  const body = {textQuery: q, languageCode: 'zh-TW', regionCode: 'TW', pageSize: n || 15, locationBias: {circle: {center: {latitude: +c[0], longitude: +c[1]}, radius: 50000}}};
+  const j = await jfetch('https://places.googleapis.com/v1/places:searchText', {method: 'POST', headers: gHead('places.id,places.displayName,places.formattedAddress,places.location,places.primaryTypeDisplayName'), body: JSON.stringify(body)}, 12000); gThrow(j);
+  const out = (j.places || []).filter(p => p.location).map(p => ({name: (p.displayName && p.displayName.text) || q, addr: cleanAddr(p.formattedAddress), lat: p.location.latitude, lon: p.location.longitude, tag: (p.primaryTypeDisplayName && p.primaryTypeDisplayName.text) || '', gid: p.id}));
+  GPC.set(k, {t: Date.now(), r: out}); if (GPC.size > 60) GPC.delete(GPC.keys().next().value); return out;
+}
+let nomLast = 0;
+const nomAddr = (dn, nm) => { let P = String(dn || '').split(', ').filter(x => !/^(臺灣|台灣|Taiwan)$/.test(x)); if (P.length && /^\d{3,6}$/.test(P[P.length - 1])) P.pop(); if (nm && P[0] === nm) P.shift();
+  return P.map(x => /^\d+([-之]\d+)?$/.test(x) ? x + '號' : x).reverse().join(''); };
+async function nomSearch(q, c) { const w = 1100 - (Date.now() - nomLast); if (w > 0) await new Promise(r => setTimeout(r, w)); nomLast = Date.now();
+  let u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=zh-TW,zh,en&countrycodes=tw&q=' + encodeURIComponent(q);
+  if (c) u += `&viewbox=${c[1] - .6},${c[0] + .6},${c[1] + .6},${c[0] - .6}`;
+  const j = await jfetch(u, null, 10000); return (Array.isArray(j) ? j : []).map(x => ({name: x.name || x.display_name.split(',')[0], addr: nomAddr(x.display_name, x.name), lat: +x.lat, lon: +x.lon, tag: ''})); }
+async function revGeo(lat, lon) { const j = await jfetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=zh-TW,zh,en&lat=${lat}&lon=${lon}`, null, 10000);
+  const poi = j && j.name && !/^\d/.test(j.name) && j.category && !/highway|boundary|place/.test(j.category) ? j.name : ''; return {addr: nomAddr(j && j.display_name, j && j.name), name: poi}; }
+const searchPlaces = (q, c) => S.gkey ? gPlaces(q, c) : nomSearch(q, c);
+
+/* ---------- 導航／Google 地圖 ---------- */
+const gmUrl = p => p.gid ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.loc || p.name || '')}&query_place_id=${p.gid}` : p.lat != null ? `https://www.google.com/maps/search/?api=1&query=${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.loc || p.addr || '')}`;
+const navUrl = p => p.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}${p.gid ? '&destination_place_id=' + p.gid : ''}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.loc || p.addr || '')}`;
+
+/* ---------- 選地點：上方搜尋框、中間地圖（拖動地圖或長按選點）、下方顯示選到的地點 ---------- */
+function locPick(cur) { return new Promise(res => {
+  cur = cur || {}; let done = false, sel = cur.lat != null ? {name: cur.loc || '', addr: cur.addr || '', lat: +cur.lat, lon: +cur.lon, gid: cur.gid || ''} : null, R = [], map = null, prog = false, drag = false, seq = 0, mk = [], meLL = null;
+  const sh = sheet({title: '📍 選擇地點', full: true, onClose() { try { if (map) map.remove(); } catch (e) {} if (!done) res(undefined); },
+    foot: '<button class="btn" data-a="manual">✏️ 只用文字</button><button class="btn pri" data-a="ok">✅ 用這個地點</button>'});
+  sh.body.classList.add('lpBody');
+  sh.body.innerHTML = `<div class="lpTop"><div class="lpSearch"><input id="lpQ" type="search" placeholder="搜尋地點、店名或地址" value="${esc(cur.loc && cur.lat == null ? cur.loc : '')}" autocomplete="off"><button class="btn pri" data-a="go">🔍</button></div>
+    <div id="lpRes" class="lpRes hide"></div></div>
+    <div class="lpMapW"><div id="lpMap"></div><div class="lpCross">📍</div><button class="lpMe" data-a="me" aria-label="我的位置">◎</button><div class="lpHint">拖動地圖，讓 📍 對準地點；或長按地圖選點</div></div>
+    <div class="lpSel card" id="lpSel"></div>
+    <div class="small muted lpNote">${S.gkey ? '🔍 使用 Google 地圖搜尋' : '🔍 目前用 OpenStreetMap 搜尋，店家較不齊全。<button class="lnk" data-a="key">設定 Google 地圖金鑰 ›</button>'}</div>`;
+  const $q = $('#lpQ', sh.body), $r = $('#lpRes', sh.body), $s = $('#lpSel', sh.body);
+  const drawSel = (busy) => { $s.innerHTML = sel ? `<span class="gRi">📍</span><div class="t"><b>${esc(sel.name || '地圖上的位置')}</b><small>${busy ? '查詢地址中…' : esc(sel.addr || `${sel.lat.toFixed(5)}, ${sel.lon.toFixed(5)}`)}</small></div>` : '<span class="gRi">🔍</span><div class="t"><b>還沒選地點</b><small>搜尋，或拖動地圖對準位置</small></div>'; };
+  drawSel();
+  const center = () => map ? [map.getCenter().lat, map.getCenter().lng] : sel ? [sel.lat, sel.lon] : meLL || [25.04, 121.53];
+  const fly = (lat, lon, z) => { if (!map) return; prog = true; map.flyTo({center: [lon, lat], zoom: Math.max(map.getZoom(), z || 16.5), duration: 700, essential: true}); };
+  const marks = () => { mk.forEach(m => m.remove()); mk = []; if (!map || R.length < 2) return; R.forEach((x, i) => { const e = el(`<button class="lpPin" data-i="${i}"><b>${esc(x.name)}</b></button>`);
+      e.onclick = ev => { ev.stopPropagation(); pick(i); }; mk.push(new maplibregl.Marker({element: e, anchor: 'bottom'}).setLngLat([x.lon, x.lat]).addTo(map)); });
+    const bb = new maplibregl.LngLatBounds(); R.forEach(x => bb.extend([x.lon, x.lat])); prog = true; map.fitBounds(bb, {padding: 50, maxZoom: 16, duration: 600}); };
+  const pick = i => { const x = R[i]; if (!x) return; buzz(12); sel = Object.assign({}, x); $r.classList.add('hide'); drawSel(); fly(x.lat, x.lon, 17); };
+  const showRes = (html) => { $r.innerHTML = html; $r.classList.toggle('hide', !html); };
+  const go = async () => { const q = $q.value.trim(); if (q.length < 2) { showRes(''); return; } const my = ++seq; showRes('<div class="empty">搜尋中…</div>');
+    try { R = await searchPlaces(q, center()); if (my !== seq) return;
+      showRes(R.map((r, i) => `<button class="lpR" data-i="${i}"><span class="gRi">📍</span><span class="t"><b>${esc(r.name)}</b><small>${r.tag ? esc(r.tag) + '・' : ''}${esc(r.addr || '')}</small></span></button>`).join('') || `<div class="empty">找不到「${esc(q)}」，換個關鍵字（例如加上地區）</div>`);
+      marks(); if (R.length === 1) pick(0);
+    } catch (e) { if (my === seq) showRes(`<div class="empty">❌ ${esc(e.message)}</div>`); } };
+  const auto = debounce(go, 700);
+  $q.addEventListener('input', () => { if ($q.value.trim().length >= 2) auto(); else showRes(''); });
+  $q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $q.blur(); go(); } });
+  $q.addEventListener('focus', () => { if ($r.innerHTML && $q.value.trim().length >= 2) $r.classList.remove('hide'); });
+  /* 地圖停下來：以中心點為選取位置（搜尋結果飛過去時不算） */
+  const fromCenter = async (lat, lon) => { const my = ++seq; sel = {name: '', addr: '', lat, lon, gid: ''}; drawSel(true);
+    try { const r = await revGeo(lat, lon); if (my !== seq || !sel || sel.lat !== lat) return; sel.name = r.name; sel.addr = r.addr; } catch (e) {} if (my === seq) drawSel(); };
+  const locate = (quiet) => { if (!navigator.geolocation) { if (!quiet) toast('這個裝置不支援定位'); return; } if (!quiet) toast('定位中…');
+    navigator.geolocation.getCurrentPosition(p => { meLL = [p.coords.latitude, p.coords.longitude]; if (map && (!quiet || !sel)) map.flyTo({center: [meLL[1], meLL[0]], zoom: 16.5, duration: 700}); if (!quiet) fromCenter(+meLL[0].toFixed(6), +meLL[1].toFixed(6)); },
+      e => { if (!quiet) toast(e.code === 1 ? '請允許定位權限' : '暫時抓不到位置，請確認已開啟定位', 3000); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000}); };
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-i]'); if (!b || b.classList.contains('lpPin')) return; buzz(10);
+    if (b.dataset.i != null) { pick(+b.dataset.i); return; } const a = b.dataset.a;
+    if (a === 'go') { $q.blur(); go(); } else if (a === 'me') locate(false); else if (a === 'key') { done = true; sh.close(); res(undefined); setTimeout(() => gKeySheet(), 300); } });
+  sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(15);
+    if (b.dataset.a === 'ok') { if (!sel) { toast('請先搜尋或在地圖上選一個位置'); return; } done = true; sh.close(); res({loc: sel.name || sel.addr || `${sel.lat.toFixed(5)}, ${sel.lon.toFixed(5)}`, addr: sel.addr || '', lat: +sel.lat.toFixed(6), lon: +sel.lon.toFixed(6), gid: sel.gid || ''}); }
+    else { const v = $q.value.trim() || cur.loc || ''; askText('地點名稱（不在地圖上標位置）', v).then(t => { if (t == null) return; done = true; sh.close(); res({loc: t.trim(), addr: '', lat: null, lon: null, gid: ''}); }); } };
+  /* 建立地圖 */
+  (async () => { try { await loadMapLib(); const st = await mapStyle(); const c = sel ? [sel.lon, sel.lat] : (S.mapC || [121.53, 25.04]);
+      map = new maplibregl.Map({container: $('#lpMap', sh.body), style: st, center: c, zoom: sel ? 16.5 : (S.mapC ? 14 : 11), attributionControl: false, dragRotate: false, pitchWithRotate: false, localIdeographFontFamily: '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif', fadeDuration: 0});
+      map.touchZoomRotate.disableRotation(); map.on('error', () => {});
+      map.on('dragstart', () => { drag = true; $r.classList.add('hide'); $q.blur(); });
+      map.on('moveend', () => { const ce = map.getCenter(); S.mapC = [+ce.lng.toFixed(5), +ce.lat.toFixed(5)]; saveS(); if (!drag) return; drag = false; fromCenter(+ce.lat.toFixed(6), +ce.lng.toFixed(6)); });   /* 只有自己拖動地圖才改選取位置 */
+      let lt = 0, sx = 0, sy = 0; const cv = map.getCanvasContainer();
+      cv.addEventListener('touchstart', e => { clearTimeout(lt); if (e.touches.length !== 1) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; lt = setTimeout(() => { const r = cv.getBoundingClientRect(), ll = map.unproject([sx - r.left, sy - r.top]); buzz(30); prog = true; map.easeTo({center: ll, duration: 300}); fromCenter(+ll.lat.toFixed(6), +ll.lng.toFixed(6)); }, 600); }, {passive: true});
+      cv.addEventListener('touchmove', e => { const t = e.touches[0]; if (!t || Math.hypot(t.clientX - sx, t.clientY - sy) > 10) clearTimeout(lt); }, {passive: true});
+      ['touchend', 'touchcancel'].forEach(ev => cv.addEventListener(ev, () => clearTimeout(lt), {passive: true}));
+      map.on('contextmenu', e => { prog = true; map.easeTo({center: e.lngLat, duration: 300}); fromCenter(+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)); });
+      if (!sel && !S.mapC) locate(true);
+      if ($q.value.trim().length >= 2) go();
+    } catch (e) { $('.lpMapW', sh.body).innerHTML = '<div class="empty">地圖載入失敗（可能沒有網路或不支援 3D 地圖），仍可用上面的搜尋</div>'; if ($q.value.trim().length >= 2) go(); } })();
+}); }
+
+/* ---------- Google 地圖金鑰：設定與圖文教學（和日日帳本同一把金鑰就可以） ---------- */
+async function testG() { if (!S.gkey) return '<span class="no">請先貼上金鑰</span>';
+  try { const r = await gPlaces('台北車站', [25.0478, 121.517], 1); return r.length ? '<span class="ok">✅ 金鑰可以使用（找到：' + esc(r[0].name) + '）</span>' : '<span class="ok">✅ 金鑰可以使用</span>'; }
+  catch (e) { return '<span class="no">❌ ' + esc(e.message) + '</span>'; } }
+function gKeySheet() { return new Promise(res => { const sh = sheet({title: '🗺️ Google 地圖搜尋金鑰', full: true, onClose() { res(); }});
+  const steps = [
+    ['這把金鑰做什麼？', '填入後，選地點時就能和 Google 地圖一樣準確地搜尋店家、公司、地址。<b>如果你在日日帳本或行跡導航已經設定過 Google 金鑰，直接貼同一把就可以</b>，不用重新申請。'],
+    ['建立專案', '開啟 Google Cloud Console，用 Google 帳號登入，按「建立專案」，名稱隨意。', 'https://console.cloud.google.com/projectcreate'],
+    ['設定帳單帳戶', 'Google 地圖平台需要帳單帳戶（會要求綁卡驗證，並提供每月免費用量；實際收費以 Google 官方說明為準）。', 'https://console.cloud.google.com/billing'],
+    ['啟用 Places API (New)', '確認上方選到剛剛的專案，按「啟用」。請認明是 <b>Places API (New)</b>。', 'https://console.cloud.google.com/apis/library/places.googleapis.com'],
+    ['建立 API 金鑰', '「＋建立憑證」→「API 金鑰」，複製那串以 <b>AIza</b> 開頭的文字。建議「API 限制」只勾 Places API (New)，「應用程式限制」選「無」。', 'https://console.cloud.google.com/apis/credentials']];
+  const draw = () => { sh.body.innerHTML = `<ol class="tutL">${steps.map(([t, h, u]) => `<li><b>${t}</b><span>${h}</span>${u ? `<button class="btn sm" data-u="${u}" style="margin-top:.35rem">開啟 ↗</button>` : ''}</li>`).join('')}</ol>
+    <div class="h3" style="margin-top:1rem">貼上金鑰</div><div class="keyBox"><input id="sG" type="password" value="${esc(S.gkey || '')}" placeholder="貼上 API 金鑰" autocomplete="off"><button class="btn sm" data-a="eye">顯示</button></div>
+    <div class="row wrap" style="margin-top:.5rem"><button class="btn sm olive" data-a="test">測試金鑰</button>${S.gkey ? '<button class="btn sm danger" data-a="clr">清除金鑰</button>' : ''}</div><div class="testOut" id="outG"></div>`; };
+  draw();
+  sh.body.addEventListener('input', e => { if (e.target.id === 'sG') { S.gkey = e.target.value.trim(); GPC.clear(); saveS(); } });
+  sh.body.addEventListener('click', async e => { const b = e.target.closest('[data-a],[data-u]'); if (!b) return; buzz(10);
+    if (b.dataset.u) { openUrl(b.dataset.u); return; } const a = b.dataset.a;
+    if (a === 'eye') { const i = $('#sG', sh.body); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? '顯示' : '隱藏'; }
+    else if (a === 'test') { const o = $('#outG', sh.body); o.innerHTML = '測試中…'; o.innerHTML = await testG(); }
+    else if (a === 'clr') { if (await ask('清除 Google 地圖金鑰？之後會改用 OpenStreetMap 搜尋。', '清除', true)) { S.gkey = ''; saveS(); draw(); } } }); }); }
 
 /* ---------- 啟動 ---------- */
 (async function main() {
