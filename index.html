@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '1.4.1'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '1.4.2'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4462,7 +4462,7 @@ var qrcode = function() {
    ============================================================ */
 const LNAMES = ['日日排程', '輪值鬧鐘', '時序手帳', '晨鐘計劃', '班表管家'];
 let APP_NAME = '日日排程';
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages） */
 const GH = {repo: 'https://github.com/IanLin1120/shift-plan', pages: 'https://ianlin1120.github.io/shift-plan/'};
@@ -4748,11 +4748,21 @@ function datePick(k0, dot) { k0 = k0 || ymd(new Date()); dot = dot || (k => calD
    ============================================================ */
 const LUN_DAY = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十', '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
 const LUN_M = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '臘月'];
+/* 農曆對照表 1950–2100（不依賴手機系統：部分手機的 WebView 沒有內建農曆曆法）
+   每年一筆：春節距 1/1 的天數(36進位)＋閏月(16進位，0＝無)＋各月大小(36進位 3 碼，bit=1 為 30 天) */
+const LUN_T0 = 1950, LUN_T = '1b0112,10023x,q54a2,1802pe,y02p0,n35s9,1602mi,u8239,1c023b,12011y,r6245,190251,z01ci,o42w5,1702w5,w018q,k32hj,13023f,t747u,1b012i,100295,q54lu,19028i,x0279,m44ej,150217,u842z,1c00j1,11012l,r6295,1a02p5,z02oi,o45r9,1702lh,wa571,1e021i,1300ja,s714l,1b01cl,1002w9,q561e,1902vm,y02li,m321i,14021j,u8446,1d00nu,1101cl,r52x5,1a01ft,z01ar,n446j,16010r,v021n,l247u,13012i,s75ed,1c02as,110289,p558z,180239,x010t,m4225,140245,u94a2,1d015e,1202p1,r65sa,1a02tm,z02hh,o446m,16011y,v0245,l24aa,1401ci,s62w5,1b02zp,11018q,p52hj,1700x7,w0123,m3252,150295,ub4lu,1d028i,120279,r656z,190217,y00x7,n5123,16014d,v0296,l25ea,1402oi,t75r9,1b02lh,10021h,p5431,1800xi,w014l,m32p6,1502x5,v861e,1d02vm,1202li,r621i,19021j,y00ye,n41cl,1601g5,w01ft,k32vn,1301ar,s746j,1b010r,z021n,p547u,18012i,x0291,m44lm,150289,u8591,1d0239,11010t,q623x,190245,z014a,n42at,1602p1,w02mi,l35n9,1302hi,s74zy,1b011y,100245,p54aa,1801ci,x02w5,n42tm,1401aj,t82hj,1c00x7,110123,q6252,190296,z01g2,o44kl,160285,v022z,k242j,1300x7'.split(',').map(x => ({ny: parseInt(x.slice(0, -4), 36), leap: parseInt(x.slice(-4, -3), 16), bits: parseInt(x.slice(-3), 36)}));
+const GAN = '甲乙丙丁戊己庚辛壬癸', ZHI = '子丑寅卯辰巳午未申酉戌亥';
+function lunarCalc(k) { const [Y, Mo, D] = k.split('-').map(Number), t = Date.UTC(Y, Mo - 1, D);
+  let y = Y; const ny = yy => { const e = LUN_T[yy - LUN_T0]; return e ? Date.UTC(yy, 0, 1) + e.ny * 864e5 : null; };
+  let n0 = ny(y); if (n0 == null) return null; if (t < n0) { y--; n0 = ny(y); if (n0 == null) return null; }
+  const e = LUN_T[y - LUN_T0], cnt = e.leap ? 13 : 12; let off = Math.round((t - n0) / 864e5), m = 0, leap = false;
+  for (let i = 0; i < cnt; i++) { const len = e.bits >> i & 1 ? 30 : 29; if (off < len) { if (e.leap && i === e.leap) { m = e.leap; leap = true; } else m = e.leap && i > e.leap ? i : i + 1; return {m: (leap ? '閏' : '') + LUN_M[m - 1], mi: m, leap, d: off + 1, dn: LUN_DAY[off + 1], y: GAN[(y - 4) % 10] + ZHI[(y - 4) % 12]}; } off -= len; }
+  return null; }
 let LUN_FMT = null; try { LUN_FMT = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', {timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric'}); } catch (e) {}
 const LUN_C = new Map();
 /** 農曆：{m:'十月', mi:10, leap:false, d:25, dn:'廿五', y:'丙午'}；不支援時回傳 null */
-function lunarOf(k) { if (LUN_C.has(k)) return LUN_C.get(k); let r = null;
-  try { const P = {}; LUN_FMT.formatToParts(new Date(k + 'T12:00:00+08:00')).forEach(p => P[p.type] = p.value);
+function lunarOf(k) { if (LUN_C.has(k)) return LUN_C.get(k); let r = lunarCalc(k);
+  if (!r) try { const P = {}; LUN_FMT.formatToParts(new Date(k + 'T12:00:00+08:00')).forEach(p => P[p.type] = p.value);
     const leap = /^閏/.test(P.month), m = P.month.replace(/^閏/, ''), mi = LUN_M.indexOf(m) + 1, d = +P.day;
     if (mi > 0 && d > 0) r = {m: P.month, mi, leap, d, dn: LUN_DAY[d], y: P.yearName || ''}; } catch (e) {}
   if (LUN_C.size > 4000) LUN_C.clear(); LUN_C.set(k, r); return r; }
