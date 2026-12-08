@@ -6,7 +6,7 @@ root = os.path.join(here, '..')
 ver = os.environ.get('VER') or open(os.path.join(root, 'VERSION')).read().strip()
 cfg = json.load(open(os.path.join(root, 'app.json'), encoding='utf-8'))
 R = lambda *p: open(os.path.join(here, *p), encoding='utf-8').read()
-order = ['a_core', 'b_cal', 'c_shift', 'd_alarm', 'e_todo', 'f_plan', 'g_prog', 'h_update', 'i_guide', 'j_native', 'k_set', 'l_extra', 'm_map', 'z_boot']
+order = ['a_core', 'b_cal', 'b2_lunar', 'c_shift', 'd_alarm', 'e_todo', 'f_plan', 'g_prog', 'h_update', 'i_guide', 'j_native', 'k_set', 'l_extra', 'm_map', 'z_boot']
 gpath = os.path.join(here, 'guide', 'guide.json')
 g = json.load(open(gpath, encoding='utf-8')) if os.path.exists(gpath) else {'v': '0', 'img': {}}
 meta = R('guide', 'meta.json') if os.path.exists(os.path.join(here, 'guide', 'meta.json')) else '{}'

@@ -63,6 +63,7 @@ public class AlarmService extends Service {
     }
     void ring(JSONObject t) {
         Sched.channels(this); stopSound(); cur = this; curTrig = t;
+        powerArm(t);
         try { PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE); wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "shiftplan:ring"); wl.acquire(35 * 60000L); } catch (Throwable e) { }
         Intent fi = new Intent(this, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra("trig", t.toString());
         PendingIntent fp = PendingIntent.getActivity(this, 11, fi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -100,8 +101,16 @@ public class AlarmService extends Service {
         } catch (Throwable e) { }
     }
     void stopSound() { h.removeCallbacksAndMessages(null); try { if (mp != null) { mp.stop(); mp.release(); } } catch (Throwable e) { } mp = null; try { if (vib != null) vib.cancel(); } catch (Throwable e) { } }
-    void finish() { stopSound(); curTrig = null; cur = null; try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) { } AlarmActivity.closeAll(); RingBanner.hide(this); try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NID_RING); } catch (Throwable e) { } stopForeground(true); stopSelf(); }
-    @Override public void onDestroy() { stopSound(); if (cur == this) cur = null; super.onDestroy(); }
+    /* 電源鍵關閉：響鈴時螢幕保持亮著，所以螢幕被關掉＝使用者按了電源鍵 */
+    android.content.BroadcastReceiver offRx; PowerManager.WakeLock scr; long armAt;
+    void powerArm(JSONObject t) { powerDisarm(); String dm = t.optString("dismiss"); if (!"power".equals(dm) && !"all".equals(dm)) return;
+        try { PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE); scr = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "shiftplan:scr"); scr.acquire(35 * 60000L); } catch (Throwable e) { }
+        armAt = System.currentTimeMillis();
+        offRx = new android.content.BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (System.currentTimeMillis() - armAt < 1500) return; handle(A_STOP); } };
+        try { if (Build.VERSION.SDK_INT >= 33) registerReceiver(offRx, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED); else registerReceiver(offRx, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)); } catch (Throwable e) { offRx = null; } }
+    void powerDisarm() { try { if (offRx != null) unregisterReceiver(offRx); } catch (Throwable e) { } offRx = null; try { if (scr != null && scr.isHeld()) scr.release(); } catch (Throwable e) { } scr = null; }
+    void finish() { powerDisarm(); stopSound(); curTrig = null; cur = null; try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) { } AlarmActivity.closeAll(); RingBanner.hide(this); try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NID_RING); } catch (Throwable e) { } stopForeground(true); stopSelf(); }
+    @Override public void onDestroy() { powerDisarm(); stopSound(); if (cur == this) cur = null; super.onDestroy(); }
 
     /* 全螢幕提醒（代辦）的提示音：播放通知音約 20 秒 */
     static MediaPlayer chimeMp;

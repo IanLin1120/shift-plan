@@ -26,7 +26,8 @@ function renderTodo() { const box = $('#todoBody'); if (!box) return; const now 
   const days = []; L.forEach(t => { let g = days.find(x => x.d === t.date); if (!g) days.push(g = {d: t.date, L: []}); g.L.push(t); });
   box.innerHTML = `${over.length ? `<button class="odBar card" data-a="over"><span>⚠️</span><span class="grow"><b>逾期未完成 ${over.length} 件</b><small>${over.slice(0, 3).map(t => esc(todoTitle(t))).join('、')}</small></span><span class="acDGo">處理 ›</span></button>` : ''}
     ${calMonth(Y, Mo, {sel: TV.day, cell, extra: 'tdCal'})}
-    ${TV.day ? `<div class="dayBar2"><b>📅 只看 ${dayLabel(TV.day)}</b><div><button class="btn sm" data-a="add">＋ 這天新增</button><button class="btn sm" data-a="all">看整個月</button></div></div>` : ''}
+    ${lunarStrip()}
+    ${TV.day ? `<div class="dayBar2"><b>📅 只看 ${dayLabel(TV.day)}</b>${dayInfoLine(TV.day)}<div><button class="btn sm" data-a="add">＋ 這天新增</button><button class="btn sm" data-a="all">看整個月</button></div></div>` : ''}
     ${days.map(g => `<div class="acDay"><span>${dayLabel(g.d)}${g.d === today ? '・今天' : ''}</span><b class="${g.L.every(t => t.done) ? 'pos' : ''}">${g.L.filter(t => t.done).length}/${g.L.length}</b></div>${g.L.map(todoCard).join('')}`).join('')
       || `<div class="empty mealEmpty"><span class="big">📝</span>${TV.day ? '這天' : '這個月'}沒有代辦<br><span class="small">按上面的「＋ 新增代辦」</span></div>`}`;
 }

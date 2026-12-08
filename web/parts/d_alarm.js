@@ -134,7 +134,7 @@ function editAlarm(src, isNew) { return new Promise(res => { const a = JSON.pars
 /* 月曆多選日子 */
 function multiDatePick(cur) { return new Promise(res => { const set = new Set(cur), st = {ym: (() => { const d = cur.length ? ymdDate(cur.slice().sort()[0]) : new Date(); return [d.getFullYear(), d.getMonth()]; })()}; let ok = false;
   const sh = sheet({title: '點選要響的日子', foot: '<button class="btn" data-a="clr" style="flex:0 0 auto">清除</button><button class="btn pri" data-a="ok">完成</button>', onClose() { res(ok ? [...set].sort() : null); }});
-  const draw = () => { sh.body.innerHTML = calMonth(st.ym[0], st.ym[1], {multi: set, cell: k => shChip(shiftOf(k)), extra: 'dpCal'}) + `<div class="small muted">已選 ${set.size} 天</div>`; };
+  const draw = () => { sh.body.innerHTML = calMonth(st.ym[0], st.ym[1], {multi: set, cell: k => shChip(shiftOf(k)), extra: 'dpCal', lunar: false}) + `<div class="small muted">已選 ${set.size} 天</div>`; };
   draw(); sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-d]'); if (!t) return; buzz(8); if (await calNavClick(t, st, draw)) return; if (t.dataset.d) { const k = t.dataset.d; set.has(k) ? set.delete(k) : set.add(k); draw(); } });
   sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'clr') { set.clear(); draw(); return; } ok = true; sh.close(); }; }); }
 
@@ -290,17 +290,21 @@ function pcmToWav(b64, rate) { const bin = atob(b64), n = bin.length, buf = new 
   const u = new Uint8Array(buf, 44); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([buf], {type: 'audio/wav'}); }
 
 /* ---------- 網頁版的響鈴畫面（App 由原生全螢幕畫面負責；也用來「試響」） ---------- */
+/* 關閉鬧鐘的方式：btn 按鈕、swipe 向上滑動、power 電源鍵、all 三種都可以 */
+const dmOf = () => { const m = S.ringDismiss || 'btn'; return {btn: m === 'btn' || m === 'all', swipe: m === 'swipe' || m === 'all', power: m === 'power' || m === 'all'}; };
 const Ring = {
   show(o) { this.hide(); buzz(60); const w = el(`<div id="ringV"><div class="rgTop"><small>${esc(o.cat || '鬧鐘')}</small><b>${esc(o.time)}</b><span>${esc(o.title || '')}</span></div><div class="rgPulse"><i></i><i></i><i></i><span>${esc(o.icon || '⏰')}</span></div>
-    <div class="rgBtns">${o.snooze ? `<button class="btn" data-a="sn">😴 小睡 ${o.snooze} 分</button>` : ''}${!o.todo && S.ringDismiss === 'swipe' ? '' : `<button class="btn pri" data-a="x">${o.todo ? '✅ 完成' : '關閉'}</button>`}</div>${!o.todo && S.ringDismiss === 'swipe' ? '<div class="rgSwipe"><div class="rgKnob"><i>︿</i><b>⏰</b></div><span>向上滑動關閉</span></div>' : ''}</div>`); document.body.append(w); requestAnimationFrame(() => w.classList.add('on'));
+    <div class="rgBtns">${o.snooze ? `<button class="btn" data-a="sn">😴 小睡 ${o.snooze} 分</button>` : ''}${o.todo || dmOf().btn ? `<button class="btn pri" data-a="x">${o.todo ? '✅ 完成' : '關閉'}</button>` : ''}</div>${!o.todo && (dmOf().swipe || dmOf().power) ? `<div class="rgSwipe">${dmOf().swipe ? '<i class="rgArr">︿</i><span>在畫面任何地方往上滑動＝關閉</span>' : ''}${dmOf().power ? '<span>按電源鍵＝關閉</span>' : ''}</div>` : ''}</div>`); document.body.append(w); requestAnimationFrame(() => w.classList.add('on'));
     this.swipe(w, o); sndPlay(o.sound || {k: 'def'}); const vib = setInterval(() => buzz(200), 1200); this.cur = {w, vib, o};
     w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(20); if (b.dataset.a === 'sn' && o.onSnooze) o.onSnooze(); if (b.dataset.a === 'x' && o.onDone) o.onDone(); this.hide(); }; },
   /* 向上滑動關閉：把圓鈕往上拉超過 1/4 畫面就關閉 */
-  swipe(w, o) { const k = $('.rgKnob', w); if (!k) return; let y0 = null, dy = 0;
-    k.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; k.setPointerCapture(e.pointerId); k.style.transition = 'none'; });
-    k.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.min(0, e.clientY - y0); k.style.transform = `translateY(${dy}px)`; w.style.setProperty('--sw', Math.min(1, -dy / (innerHeight * .25))); });
-    const end = () => { if (y0 == null) return; y0 = null; k.style.transition = ''; if (-dy > innerHeight * .25) { buzz(30); if (o.onDone) o.onDone(); this.hide(); } else { k.style.transform = ''; w.style.setProperty('--sw', 0); } };
-    k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end); },
+  /* 整個畫面都能往上滑關閉（按鈕照常可以按） */
+  swipe(w, o) { if (o.todo || !dmOf().swipe) return; const box = $('#ringV', w) || w; let y0 = null, dy = 0, t0 = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; t0 = Date.now(); box.setPointerCapture(e.pointerId); box.style.transition = 'none'; });
+    box.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.min(0, e.clientY - y0); box.style.transform = `translateY(${dy * .9}px)`; box.style.opacity = Math.max(.35, 1 + dy / (innerHeight * .5)); });
+    const end = () => { if (y0 == null) return; y0 = null; box.style.transition = ''; const fast = dy < -40 && dy / Math.max(1, Date.now() - t0) < -.6;
+      if (-dy > innerHeight * .18 || fast) { buzz(30); if (o.onDone) o.onDone(); this.hide(); } else { box.style.transform = ''; box.style.opacity = ''; } };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end); },
   hide() { if (!this.cur) return; clearInterval(this.cur.vib); sndStop(); const w = this.cur.w; w.classList.remove('on'); setTimeout(() => w.remove(), 250); this.cur = null; },
   test(a) { const c = acatOf(a.cat); if (IS_APP && NB.testAlarm) { NB.testAlarm(JSON.stringify(trigFromAlarm(a, Date.now() + 3000))); toast('🔔 3 秒後試響（可以先關螢幕看看）'); return; }
     this.show({time: a.time, title: a.label || c.name, cat: c.icon + ' ' + c.name, icon: c.icon, sound: a.sound, snooze: a.snooze || S.snoozeMin}); }
