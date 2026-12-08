@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '1.4.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '1.4.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2113,6 +2113,15 @@ textarea{font:inherit;resize:vertical}
 .rgSwipe span{font-size:.92rem;font-weight:700;color:#e0c79e}
 #ringV{touch-action:none}
 .rgBtns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.8rem}.rgBtns .btn{width:100%;min-height:3.4rem}
+
+/* v1.4.1 月曆：農曆一行＋節日一行，各自可開關；格子高度固定，不會忽高忽低 */
+.cd .lun.lf{font-weight:800}
+.cal.cLun.cFest .cd{min-height:4.5rem}.cal.cLun:not(.cFest) .cd,.cal.cFest:not(.cLun) .cd{min-height:3.95rem}
+.plCal.cLun.cFest .cd{min-height:5rem}.plCal.cLun:not(.cFest) .cd,.plCal.cFest:not(.cLun) .cd{min-height:4.45rem}
+/* 月曆下方：左邊農曆與下一個節日，右邊農曆開關 */
+.lunS{padding:0;gap:0;overflow:hidden}.lunM{display:flex;align-items:center;gap:.6rem;flex:1;min-width:0;padding:.6rem .5rem .6rem .75rem;text-align:left}
+.lunTg{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;width:4.4rem;align-self:stretch;border-left:1px solid var(--border-soft);padding:.4rem 0}
+.lunTg small{font-size:.7rem;font-weight:800;color:var(--muted)}.lunTg .sw2{pointer-events:none;transform:scale(.85)}
 </style>
 </head>
 <body>
@@ -4453,7 +4462,7 @@ var qrcode = function() {
    ============================================================ */
 const LNAMES = ['日日排程', '輪值鬧鐘', '時序手帳', '晨鐘計劃', '班表管家'];
 let APP_NAME = '日日排程';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages） */
 const GH = {repo: 'https://github.com/IanLin1120/shift-plan', pages: 'https://ianlin1120.github.io/shift-plan/'};
@@ -4487,7 +4496,7 @@ const IDB = {
 };
 
 /* ---------- 狀態 ---------- */
-const S_DEF = {autoUpd: true, theme: 'auto', palette: 'earth', scale: 100, haptic: true, hapLv: 2, lname: 0, licon: 0, qsNotif: false, sleepGray: true, sleepDim: true, sleepDimLv: 10, aikey: '', gkey: '', mapC: null, ringDismiss: 'btn', ringShow: 'auto', aimodel: 'auto', ttsModel: 'gemini-2.5-flash-preview-tts', onboard: false, fold: {},
+const S_DEF = {autoUpd: true, theme: 'auto', palette: 'earth', scale: 100, haptic: true, hapLv: 2, lname: 0, licon: 0, qsNotif: false, sleepGray: true, sleepDim: true, sleepDimLv: 10, aikey: '', gkey: '', mapC: null, ringDismiss: 'btn', calLunar: true, calFest: true, ringShow: 'auto', aimodel: 'auto', ttsModel: 'gemini-2.5-flash-preview-tts', onboard: false, fold: {},
   calSync: false, calIds: null, calShow: {todo: true, plan: true}, snoozeMin: 5, ringMin: 10, ramp: true, alarmVib: true, defSound: '', progCheck: '21:00', progOn: true, holUpd: 0, wkStart: 0, sleepOffFirst: true, sleepOffAt: '', planView: 'm'};
 let S = Object.assign({}, S_DEF);
 const saveS = debounce(() => { IDB.put('kv', 'S', S).catch(() => {}); try { localStorage.setItem('fm.theme', JSON.stringify({theme: S.theme, palette: S.palette, scale: S.scale})); } catch (e) {} }, 150);
@@ -4799,6 +4808,14 @@ function calSub(k) { const h = holName(k); const f = festOf(k), t = termOf(k), l
   if (t) return {t, c: 'term'};
   if (l) return {t: l.d === 1 ? (l.leap ? '閏' + l.m.slice(1) : l.m) : l.dn, c: l.d === 1 ? 'lm' : ''};
   return null; }
+/* 月曆格子：農曆（每天都顯示，可關）＋節日／節氣／放假（另一行，可關） */
+const calLunOn = () => S.calLunar !== false, calFestOn = () => S.calFest !== false;
+const calModeCls = () => (calLunOn() ? 'cLun' : '') + (calFestOn() ? ' cFest' : '');
+function calSubHtml(k) { const L = calLunOn(), F = calFestOn(); if (!L && !F) return '';
+  const l = lunarOf(k), x = calSub(k), fx = x && x.c !== '' && x.c !== 'lm' ? x : null;
+  const lun = L ? `<i class="lun ${l && l.d === 1 ? 'lm' : ''}">${l ? esc(l.d === 1 ? (l.leap ? '閏' + l.m.slice(1) : l.m) : l.dn) : ''}</i>` : '';
+  const fest = F ? `<i class="lun lf ${fx ? fx.c : ''}">${fx ? esc(fx.t) : ''}</i>` : '';
+  return lun + fest; }
 /* 格子很窄：節日名稱最多 4 個字 */
 const FEST_SHORT = {農曆除夕: '除夕', 行憲紀念日: '行憲紀念', 春節補假: '補假', 西洋情人節: '情人節', 和平紀念日: '和平紀念', 台灣光復節: '光復節', 七夕情人節: '七夕', 國父誕辰: '國父誕辰', 中華民國開國紀念日: '元旦', 民族掃墓節: '清明節', 兒童節及民族掃墓節: '清明節'};
 /* 去掉重複（例如「農曆除夕」和「除夕」只留一個） */
@@ -4813,7 +4830,7 @@ function nextEvents(from, n) { const out = []; let k = from;
   return out; }
 function lunarStrip(k) { const today = ymd(new Date()), l = lunarOf(k || today), nx = nextEvents(today, 2).filter(e => e.k !== today)[0], tdi = dayInfo(today);
   const tn = [...(tdi.hol && !/^週[六日]$/.test(tdi.hol) ? [tdi.hol] : []), ...tdi.fest, ...(tdi.term ? [tdi.term] : [])];
-  return `<button class="lunS" data-a="festList"><span class="lunI">🏮</span><span class="lunT"><b>${l ? `農曆 ${l.m}${l.dn}` : '今天'}${tn.length ? '・' + esc(uniqN(tn).join('・')) : ''}</b>${nx ? `<small>下一個：${esc(nx.names.slice(0, 2).join('・'))}　${(ymdDate(nx.k).getMonth() + 1)}/${ymdDate(nx.k).getDate()}（${nx.i === 1 ? '明天' : '還有 ' + nx.i + ' 天'}）</small>` : ''}</span><span class="chev">›</span></button>`; }
+  return `<div class="lunS"><button class="lunM" data-a="festList"><span class="lunI">🏮</span><span class="lunT"><b>${l ? `農曆 ${l.m}${l.dn}` : '今天'}${tn.length ? '・' + esc(uniqN(tn).join('・')) : ''}</b>${nx ? `<small>下一個：${esc(nx.names.slice(0, 2).join('・'))} ${(ymdDate(nx.k).getMonth() + 1)}/${ymdDate(nx.k).getDate()}・${nx.i === 1 ? '明天' : nx.i + ' 天後'}</small>` : ''}</span><span class="chev">›</span></button><button class="lunTg ${calLunOn() ? 'on' : ''}" data-a="lunToggle" aria-label="月曆顯示農曆"><small>農曆</small><span class="sw2 ${calLunOn() ? 'on' : ''}"></span></button></div>`; }
 
 /* ---------- 節日與節氣一覽（一整年） ---------- */
 function festList(Y0) { return new Promise(res => { let Y = Y0 || new Date().getFullYear(), tab = 'all'; const sh = sheet({title: '🏮 節日・節氣・國定假日', full: true, onClose() { res(); }});
@@ -4839,7 +4856,9 @@ function festList(Y0) { return new Promise(res => { let Y = Y0 || new Date().get
 function dayInfoLine(k, cls) { const i = dayInfo(k), L = uniqN([...(i.hol ? [i.hol] : []), ...i.fest]), wk = holWork(k);
   if (!i.lunarTxt && !L.length && !i.term && !wk) return '';
   return `<div class="dInfo ${cls || ''}">${i.lunarTxt ? `<span>🏮 農曆 ${i.lunarTxt}</span>` : ''}${i.hol ? `<em class="fTag off">放假</em>` : ''}${wk ? `<em class="fTag wk">補班</em>` : ''}${L.map(x => `<span class="dF">${esc(x)}</span>`).join('')}${i.term ? `<span class="dT">${i.term}${TERM_TIP[i.term] ? '・' + TERM_TIP[i.term] : ''}</span>` : ''}</div>`; }
-document.addEventListener('click', e => { const b = e.target.closest('[data-a="festList"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); buzz(10); festList(); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-a="festList"],[data-a="lunToggle"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); buzz(10);
+  if (b.dataset.a === 'festList') { festList(); return; }
+  S.calLunar = !calLunOn(); saveS(); toast(S.calLunar ? '🏮 月曆顯示農曆' : '月曆隱藏農曆'); try { renderTodo(); } catch (x) {} try { renderPlan(); } catch (x) {} try { renderProg(); } catch (x) {} }, true);
 
 /* ============================================================
    班表引擎：政府行事曆（國定假日、補假、補班）、公司行事曆、輪班循環、手動換班
@@ -4900,8 +4919,8 @@ function shCellExtra(k) { const t = shiftOf(k), h = holName(k), ev = compEvent(k
 function calMonth(Y, Mo, o) { o = o || {}; const first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(new Date()), ws = 0; let cells = '';
   for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
   for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7, gh = holName(k);
-    cells += `<button class="cd ${k === o.sel || (o.multi && o.multi.has(k)) ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 || gh ? 'we' : ''} ${o.cls ? o.cls(k) : ''}" data-d="${k}"><b>${d}</b>${o.lunar === false ? '' : (x => x ? `<i class="lun ${x.c}">${esc(x.t)}</i>` : '<i class="lun"></i>')(calSub(k))}${o.cell ? o.cell(k) : ''}</button>`; }
-  return `<div class="cal card ${o.extra || ''}">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div>`; }
+    cells += `<button class="cd ${k === o.sel || (o.multi && o.multi.has(k)) ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 || gh ? 'we' : ''} ${o.cls ? o.cls(k) : ''}" data-d="${k}"><b>${d}</b>${o.lunar === false ? '' : calSubHtml(k)}${o.cell ? o.cell(k) : ''}</button>`; }
+  return `<div class="cal card ${o.extra || ''} ${o.lunar === false ? '' : calModeCls()}">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div>`; }
 /* 月曆頁首的切換：回傳 true 代表已處理（st.ym = [年, 月]） */
 async function calNavClick(t, st, redraw) { const a = t.dataset.a; if (a !== 'pm' && a !== 'nm' && a !== 'ymY' && a !== 'ymM') return false;
   let [Y, Mo] = st.ym; if (a === 'pm' || a === 'nm') { const d = new Date(Y, Mo + (a === 'pm' ? -1 : 1), 1); st.ym = [d.getFullYear(), d.getMonth()]; redraw(); return true; }
@@ -6129,7 +6148,7 @@ var Upd = {
    ============================================================ */
 const APP_ICONS = ["<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"d1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f3b45b\"/><stop offset=\"1\" stop-color=\"#d8783c\"/></linearGradient><linearGradient id=\"n1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3a4a7a\"/><stop offset=\"1\" stop-color=\"#1f2747\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#d1)\"/><path d=\"M108 0V108H0Z\" fill=\"url(#n1)\"/>\n<circle cx=\"34\" cy=\"30\" r=\"7\" fill=\"#fff4d6\"/><g stroke=\"#fff4d6\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M34 18v4M34 38v4M22 30h4M42 30h4M25.5 21.5l2.8 2.8M39.7 35.7l2.8 2.8M25.5 38.5l2.8-2.8M39.7 24.3l2.8-2.8\"/></g>\n<path d=\"M86 84a8 8 0 1 1-5.5-13.5 6.3 6.3 0 0 0 5.5 13.5z\" fill=\"#f4e7c3\"/><circle cx=\"70\" cy=\"88\" r=\"1.2\" fill=\"#f4e7c3\"/><circle cx=\"88\" cy=\"66\" r=\"1.1\" fill=\"#f4e7c3\"/><circle cx=\"78\" cy=\"94\" r=\".9\" fill=\"#f4e7c3\"/>\n<circle cx=\"54\" cy=\"56\" r=\"21\" fill=\"#fbf6ea\" stroke=\"#3a2e22\" stroke-width=\"3\"/><g stroke=\"#3a2e22\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M54 39v3M54 70v3M37 56h3M68 56h3\"/></g>\n<path d=\"M54 56V45M54 56l8 5\" stroke=\"#a2613a\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"56\" r=\"2.6\" fill=\"#3a2e22\"/>\n<path d=\"M38 36l-5-5M70 36l5-5\" stroke=\"#3a2e22\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#c0703f\"/><stop offset=\"1\" stop-color=\"#94512b\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g2)\"/>\n<circle cx=\"35\" cy=\"30\" r=\"8\" fill=\"#f2d9a6\"/><circle cx=\"73\" cy=\"30\" r=\"8\" fill=\"#f2d9a6\"/>\n<rect x=\"27\" y=\"32\" width=\"54\" height=\"50\" rx=\"6\" fill=\"#fbf6ea\"/><rect x=\"27\" y=\"32\" width=\"54\" height=\"13\" rx=\"6\" fill=\"#e8a94f\"/><rect x=\"27\" y=\"40\" width=\"54\" height=\"5\" fill=\"#e8a94f\"/>\n<g fill=\"#d9c8a8\"><rect x=\"33\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"44\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"55\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"66\" y=\"50\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"33\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"66\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"33\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"44\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/><rect x=\"55\" y=\"70\" width=\"8\" height=\"7\" rx=\"1.5\"/></g>\n<rect x=\"44\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\" fill=\"#5f8a4a\"/><rect x=\"55\" y=\"60\" width=\"8\" height=\"7\" rx=\"1.5\" fill=\"#4a4f8c\"/>\n<circle cx=\"72\" cy=\"74\" r=\"12\" fill=\"#3a2e22\"/><path d=\"M66.5 74.5l4 4 7.5-8\" fill=\"none\" stroke=\"#fbf6ea\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M54 22v-5M51 17h6\" stroke=\"#f2d9a6\" stroke-width=\"2.6\" stroke-linecap=\"round\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><rect width=\"108\" height=\"108\" fill=\"#5f6f3f\"/>\n<g><rect x=\"26\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/><rect x=\"46\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/><rect x=\"66\" y=\"26\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/>\n<rect x=\"26\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/><rect x=\"46\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#fbf6ea\"/><rect x=\"66\" y=\"46\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#3a4a7a\"/>\n<rect x=\"26\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#3a4a7a\"/><rect x=\"46\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#a9b98a\"/><rect x=\"66\" y=\"66\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#e8a94f\"/></g>\n<circle cx=\"54\" cy=\"54\" r=\"5.5\" fill=\"#3a2e22\"/><path d=\"M54 54V36M54 54l11 8\" stroke=\"#3a2e22\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"54\" r=\"2\" fill=\"#fbf6ea\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g4\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4b3a2a\"/><stop offset=\"1\" stop-color=\"#2b2118\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g4)\"/><circle cx=\"54\" cy=\"56\" r=\"24\" fill=\"none\" stroke=\"#5c4a37\" stroke-width=\"7\"/>\n<circle cx=\"54\" cy=\"56\" r=\"24\" fill=\"none\" stroke=\"#e0a066\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-dasharray=\"113 151\" transform=\"rotate(-90 54 56)\"/>\n<path d=\"M44 57l7 7 13-14\" fill=\"none\" stroke=\"#fbf6ea\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M36 33l-5-5M72 33l5-5\" stroke=\"#e0a066\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"29\" r=\"2.4\" fill=\"#e0a066\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 108 108\"><defs><linearGradient id=\"g5\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f6d7a7\"/><stop offset=\".55\" stop-color=\"#eba26a\"/><stop offset=\"1\" stop-color=\"#b8603a\"/></linearGradient></defs>\n<rect width=\"108\" height=\"108\" fill=\"url(#g5)\"/><rect y=\"70\" width=\"108\" height=\"38\" fill=\"#7a4a2a\"/><path d=\"M0 74c18-6 36-6 54 0s36 6 54 0v34H0z\" fill=\"#5d3a22\"/>\n<circle cx=\"54\" cy=\"66\" r=\"22\" fill=\"#fff4d6\"/><g stroke=\"#fff4d6\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M54 34v-6M30 44l-4-4M78 44l4-4M22 62h-6M86 62h6\"/></g>\n<rect x=\"0\" y=\"70\" width=\"108\" height=\"3\" fill=\"#7a4a2a\"/><path d=\"M54 66V52M54 66l9 0\" stroke=\"#a2613a\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"66\" r=\"2.6\" fill=\"#3a2e22\"/></svg>"];
 let APP_ICON = APP_ICONS[0];
-const GUIDE_V = 'cd826327c4', GUIDE_META = {"al_home":[{"i":"al_home_0","t":[76.8,18.4]}],"sh_src":[{"i":"sh_src_0","t":[81.1,95.9]},{"i":"sh_src_1","t":null}],"sh_cal":[{"i":"sh_cal_0","t":[34.4,34.3]},{"i":"sh_cal_1","t":null}],"al_add":[{"i":"al_add_0","t":[15,8.7]},{"i":"al_add_1","t":[80.9,64.4]},{"i":"al_add_2","t":null}],"al_cat":[{"i":"al_cat_0","t":[89.7,28.3]},{"i":"al_cat_1","t":null}],"al_snd":[{"i":"al_snd_0","t":[50,46]},{"i":"al_snd_1","t":[73.3,47.6]},{"i":"al_snd_2","t":null}],"al_sleep":[{"i":"al_sleep_0","t":[86.2,62.1]},{"i":"al_sleep_1","t":null}],"al_nap":[{"i":"al_nap_0","t":[38.3,8.7]},{"i":"al_nap_1","t":null}],"al_quick":[{"i":"al_quick_0","t":null}],"al_qg":[{"i":"al_qg_0","t":[89.4,28.3]},{"i":"al_qg_1","t":null}],"al_ring":[{"i":"al_ring_0","t":null}],"td_home":[{"i":"td_home_0","t":[37.6,43.3]},{"i":"td_home_1","t":null}],"td_add":[{"i":"td_add_0","t":[15,8.7]},{"i":"td_add_1","t":null}],"td_mode":[{"i":"td_mode_0","t":[26.8,34.3]},{"i":"td_mode_1","t":null}],"td_post":[{"i":"td_post_0","t":null},{"i":"td_post_1","t":null}],"pl_m":[{"i":"pl_m_0","t":[11.9,8.6]}],"pl_d":[{"i":"pl_d_0","t":null}],"pl_y":[{"i":"pl_y_0","t":[88.1,8.6]},{"i":"pl_y_1","t":null}],"pl_add":[{"i":"pl_add_0","t":[15,14.9]},{"i":"pl_add_1","t":null}],"pl_fest":[{"i":"pl_fest_0","t":null},{"i":"pl_fest_1","t":null}],"pl_loc":[{"i":"pl_loc_0","t":[50,41.6]},{"i":"pl_loc_1","t":[50,26.6]},{"i":"pl_loc_2","t":null}],"pg_add":[{"i":"pg_add_0","t":[15,8.7]},{"i":"pg_add_1","t":null}],"pg_home":[{"i":"pg_home_0","t":[67.8,22.2]}],"pg_chk":[{"i":"pg_chk_0","t":null}],"pg_det":[{"i":"pg_det_0","t":[50,51.5]},{"i":"pg_det_1","t":null}],"set_perm":[{"i":"set_perm_0","t":null}],"set_nchk":[{"i":"set_nchk_0","t":null}],"set_brand":[{"i":"set_brand_0","t":[50,63.7]},{"i":"set_brand_1","t":null}],"set_upd":[{"i":"set_upd_0","t":[50,51.8]},{"i":"set_upd_1","t":null}]};
+const GUIDE_V = 'd57534be2b', GUIDE_META = {"al_home":[{"i":"al_home_0","t":[76.8,18.4]}],"sh_src":[{"i":"sh_src_0","t":[81.1,95.9]},{"i":"sh_src_1","t":null}],"sh_cal":[{"i":"sh_cal_0","t":[34.4,34.3]},{"i":"sh_cal_1","t":null}],"al_add":[{"i":"al_add_0","t":[15,8.7]},{"i":"al_add_1","t":[80.9,64.4]},{"i":"al_add_2","t":null}],"al_cat":[{"i":"al_cat_0","t":[89.7,28.3]},{"i":"al_cat_1","t":null}],"al_snd":[{"i":"al_snd_0","t":[50,46]},{"i":"al_snd_1","t":[73.3,47.6]},{"i":"al_snd_2","t":null}],"al_sleep":[{"i":"al_sleep_0","t":[86.2,62.1]},{"i":"al_sleep_1","t":null}],"al_nap":[{"i":"al_nap_0","t":[38.3,8.7]},{"i":"al_nap_1","t":null}],"al_quick":[{"i":"al_quick_0","t":null}],"al_qg":[{"i":"al_qg_0","t":[89.4,28.3]},{"i":"al_qg_1","t":null}],"al_ring":[{"i":"al_ring_0","t":null}],"td_home":[{"i":"td_home_0","t":[37.6,45.1]},{"i":"td_home_1","t":null}],"td_add":[{"i":"td_add_0","t":[15,8.7]},{"i":"td_add_1","t":null}],"td_mode":[{"i":"td_mode_0","t":[26.8,34.3]},{"i":"td_mode_1","t":null}],"td_post":[{"i":"td_post_0","t":null},{"i":"td_post_1","t":null}],"pl_m":[{"i":"pl_m_0","t":[11.9,8.6]}],"pl_d":[{"i":"pl_d_0","t":null}],"pl_y":[{"i":"pl_y_0","t":[88.1,8.6]},{"i":"pl_y_1","t":null}],"pl_add":[{"i":"pl_add_0","t":[15,14.9]},{"i":"pl_add_1","t":null}],"pl_fest":[{"i":"pl_fest_0","t":null},{"i":"pl_fest_1","t":null}],"pl_loc":[{"i":"pl_loc_0","t":[50,41.6]},{"i":"pl_loc_1","t":[50,26.6]},{"i":"pl_loc_2","t":null}],"pg_add":[{"i":"pg_add_0","t":[15,8.7]},{"i":"pg_add_1","t":null}],"pg_home":[{"i":"pg_home_0","t":[67.8,22.2]}],"pg_chk":[{"i":"pg_chk_0","t":null}],"pg_det":[{"i":"pg_det_0","t":[50,51.5]},{"i":"pg_det_1","t":null}],"set_perm":[{"i":"set_perm_0","t":null}],"set_nchk":[{"i":"set_nchk_0","t":null}],"set_brand":[{"i":"set_brand_0","t":[50,63.7]},{"i":"set_brand_1","t":null}],"set_upd":[{"i":"set_upd_0","t":[50,51.8]},{"i":"set_upd_1","t":null}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -6180,7 +6199,7 @@ const GUIDE = {
     {t: '③ 新增計劃', h: () => GS('pl_add') + gCap('標題、類別（工作／學習／會議／生活）、日期時間、重複', '提醒可選多個時間點，提醒方式和代辦一樣', '會議室、地點、內容（清單或文字）、注意事項（清單或文字）')},
     {t: '④ 地點：地圖搜尋', h: () => GS('pl_loc') + gCap('按「地點」打開地圖，和日日帳本一樣用 Google 地圖的方式搜尋', '也可以拖動地圖讓 📍 對準，或長按地圖選點', '選好後可以直接 🧭 導航、開 Google 地圖')},
     {t: '⑤ 手機日曆・Google 日曆', h: () => gCap('按 <b>📱 日曆</b> 開啟連動，手機上的行程（含 Google 日曆）會一起顯示', '也可以選一個 Google 帳號的日曆，計劃新增、修改、刪除都會自動同步過去')},
-    {t: '⑥ 農曆・節氣・節日', h: () => GS('pl_fest') + gCap('月曆每一格的小字：<b>紅色＝國定假日</b>、橘色＝節日（母親節、聖誕節…）、綠色＝二十四節氣，其他是農曆日期', '月曆下方顯示今天的農曆和下一個節日；點進去看整年的國定假日、節日、節氣', '代辦也一樣；選到某一天時，上方會顯示那天的農曆和節日')}]},
+    {t: '⑥ 農曆・節氣・節日', h: () => GS('pl_fest') + gCap('月曆每一格：日期下面第一行是<b>農曆</b>，第二行是節日（<b>紅＝國定假日</b>、橘＝節日、綠＝節氣）', '月曆下方顯示今天的農曆和下一個節日，點進去看整年一覽；右邊的「農曆」開關可以隱藏農曆（設定 → 外觀也能分別關閉農曆、節日）', '代辦也一樣；選到某一天時，上方會顯示那天的農曆和節日')}]},
   prog: {title: '📈 進度追蹤 使用說明', steps: [
     {t: '① 新增專案', h: () => GS('pg_add') + gCap('輸入總量和單位（例如 300 頁），選開始和截止日', '可以避開休假日、國定假日或週末', '自動平均分配成每天的進度，也能自己改每一天')},
     {t: '② 每晚確認', h: () => GS('pg_home', 'pg_chk') + gCap('首頁列出今天每個專案要做的事，直接按 ✅ 🌓 ❌', '頁數填「第幾–幾頁」、題數直接填數字（有＋－）、其他可以拉進度條', '每晚（預設 21:00）會提醒你確認，沒做完的可以平均分到之後')},
@@ -6322,6 +6341,8 @@ function renderSet() {
       : `<div class="setR col"><div class="t"><small>網頁版只有在頁面開著時才會響。要讓鬧鐘在關掉 App、鎖定畫面時也準時響，請安裝 Android App（下方「版本與更新 → 分享這個 App」可以取得下載網址）。</small></div><button class="btn sm" data-a="webNotif">允許瀏覽器通知</button></div>`}
   </div></div>
   <div class="setG"><h3>外觀</h3><div class="setC">
+    <div class="setR"><div class="t"><b>月曆顯示農曆</b><small>每一天的農曆日期（初一顯示月份）</small></div>${sw('calLunar', S.calLunar !== false)}</div>
+    <div class="setR"><div class="t"><b>月曆顯示節日・節氣</b><small>國定假日、母親節、聖誕節、二十四節氣</small></div>${sw('calFest', S.calFest !== false)}</div>
     <button class="setR" data-a="brand" style="width:100%;text-align:left"><span class="brMini">${APP_ICON}</span><div class="t"><b>App 名稱與圖示</b><small>${esc(APP_NAME)}・${ICON_NAMES[S.licon || 0]}</small></div><span class="chev">›</span></button>
     <div class="setR"><div class="t"><b>主題</b></div>${seg('theme', [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']], S.theme)}</div>
     <div class="setR col"><div class="t"><b>重點顏色</b><small>底色維持大地色系，只換按鈕與標題的顏色</small></div><div class="pal">${Object.keys(PALETTES).map(k => `<button data-pal="${k}" class="${S.palette === k ? 'on' : ''}"><i style="--c:${dark ? PALETTES[k].sd : PALETTES[k].sw}"></i>${PALETTES[k].name}</button>`).join('')}</div></div>
@@ -6345,7 +6366,7 @@ function initSet() {
   box.addEventListener('click', async e => {
     const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = ['scale', 'hapLv', 'snoozeMin', 'ringMin', 'wkStart'].includes(k) ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } if (k === 'ringShow' && S.ringShow === 'auto' && IS_APP) { const p = permState(); if (p && !p.overlay) setTimeout(async () => { if (await ask('跳出上方卡片需要「顯示在其他 App 上層」權限。\n沒有這個權限時，會改用一般通知（往旁邊滑掉＝關閉）。\n要前往開啟嗎？', '前往開啟')) NB.permAsk('overlay'); }, 200); } saveS(); applyTheme(); renderSet(); dataChanged(); return; }
     const pal = e.target.closest('[data-pal]'); if (pal) { S.palette = pal.dataset.pal; saveS(); applyTheme(); renderSet(); return; }
-    const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw, cur = k === 'alarmVib' || k === 'progOn' ? S[k] !== false : !!S[k]; S[k] = !cur; saveS(); sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]); dataChanged(); return; }
+    const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw, cur = ['alarmVib', 'progOn', 'calLunar', 'calFest'].includes(k) ? S[k] !== false : !!S[k]; S[k] = !cur; saveS(); if (k === 'calLunar' || k === 'calFest') { try { renderTodo(); renderPlan(); renderProg(); } catch (x) {} } sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]); dataChanged(); return; }
     const pm = e.target.closest('[data-perm]'); if (pm) { if (pm.dataset.perm === 'notif' && !IS_APP) { webNotif(); return; } NB.permAsk(pm.dataset.perm); setTimeout(renderSet, 1500); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'welcome') welcome(); else if (a === 'shift') openShift(); else if (a === 'src') { await shiftSource(); renderSet(); } else if (a === 'import') { await shiftImport(); renderSet(); }
