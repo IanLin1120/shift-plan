@@ -57,8 +57,8 @@ function shCellExtra(k) { const t = shiftOf(k), h = holName(k), ev = compEvent(k
 function calMonth(Y, Mo, o) { o = o || {}; const first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(new Date()), ws = 0; let cells = '';
   for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
   for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7, gh = holName(k);
-    cells += `<button class="cd ${k === o.sel || (o.multi && o.multi.has(k)) ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 || gh ? 'we' : ''} ${o.cls ? o.cls(k) : ''}" data-d="${k}"><b>${d}</b>${o.lunar === false ? '' : (x => x ? `<i class="lun ${x.c}">${esc(x.t)}</i>` : '<i class="lun"></i>')(calSub(k))}${o.cell ? o.cell(k) : ''}</button>`; }
-  return `<div class="cal card ${o.extra || ''}">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div>`; }
+    cells += `<button class="cd ${k === o.sel || (o.multi && o.multi.has(k)) ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 || gh ? 'we' : ''} ${o.cls ? o.cls(k) : ''}" data-d="${k}"><b>${d}</b>${o.lunar === false ? '' : calSubHtml(k)}${o.cell ? o.cell(k) : ''}</button>`; }
+  return `<div class="cal card ${o.extra || ''} ${o.lunar === false ? '' : calModeCls()}">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div>`; }
 /* 月曆頁首的切換：回傳 true 代表已處理（st.ym = [年, 月]） */
 async function calNavClick(t, st, redraw) { const a = t.dataset.a; if (a !== 'pm' && a !== 'nm' && a !== 'ymY' && a !== 'ymM') return false;
   let [Y, Mo] = st.ym; if (a === 'pm' || a === 'nm') { const d = new Date(Y, Mo + (a === 'pm' ? -1 : 1), 1); st.ym = [d.getFullYear(), d.getMonth()]; redraw(); return true; }

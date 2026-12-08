@@ -38,7 +38,7 @@ const IDB = {
 };
 
 /* ---------- 狀態 ---------- */
-const S_DEF = {autoUpd: true, theme: 'auto', palette: 'earth', scale: 100, haptic: true, hapLv: 2, lname: 0, licon: 0, qsNotif: false, sleepGray: true, sleepDim: true, sleepDimLv: 10, aikey: '', gkey: '', mapC: null, ringDismiss: 'btn', ringShow: 'auto', aimodel: 'auto', ttsModel: 'gemini-2.5-flash-preview-tts', onboard: false, fold: {},
+const S_DEF = {autoUpd: true, theme: 'auto', palette: 'earth', scale: 100, haptic: true, hapLv: 2, lname: 0, licon: 0, qsNotif: false, sleepGray: true, sleepDim: true, sleepDimLv: 10, aikey: '', gkey: '', mapC: null, ringDismiss: 'btn', calLunar: true, calFest: true, ringShow: 'auto', aimodel: 'auto', ttsModel: 'gemini-2.5-flash-preview-tts', onboard: false, fold: {},
   calSync: false, calIds: null, calShow: {todo: true, plan: true}, snoozeMin: 5, ringMin: 10, ramp: true, alarmVib: true, defSound: '', progCheck: '21:00', progOn: true, holUpd: 0, wkStart: 0, sleepOffFirst: true, sleepOffAt: '', planView: 'm'};
 let S = Object.assign({}, S_DEF);
 const saveS = debounce(() => { IDB.put('kv', 'S', S).catch(() => {}); try { localStorage.setItem('fm.theme', JSON.stringify({theme: S.theme, palette: S.palette, scale: S.scale})); } catch (e) {} }, 150);

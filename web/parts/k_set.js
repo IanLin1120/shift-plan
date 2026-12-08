@@ -40,6 +40,8 @@ function renderSet() {
       : `<div class="setR col"><div class="t"><small>網頁版只有在頁面開著時才會響。要讓鬧鐘在關掉 App、鎖定畫面時也準時響，請安裝 Android App（下方「版本與更新 → 分享這個 App」可以取得下載網址）。</small></div><button class="btn sm" data-a="webNotif">允許瀏覽器通知</button></div>`}
   </div></div>
   <div class="setG"><h3>外觀</h3><div class="setC">
+    <div class="setR"><div class="t"><b>月曆顯示農曆</b><small>每一天的農曆日期（初一顯示月份）</small></div>${sw('calLunar', S.calLunar !== false)}</div>
+    <div class="setR"><div class="t"><b>月曆顯示節日・節氣</b><small>國定假日、母親節、聖誕節、二十四節氣</small></div>${sw('calFest', S.calFest !== false)}</div>
     <button class="setR" data-a="brand" style="width:100%;text-align:left"><span class="brMini">${APP_ICON}</span><div class="t"><b>App 名稱與圖示</b><small>${esc(APP_NAME)}・${ICON_NAMES[S.licon || 0]}</small></div><span class="chev">›</span></button>
     <div class="setR"><div class="t"><b>主題</b></div>${seg('theme', [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']], S.theme)}</div>
     <div class="setR col"><div class="t"><b>重點顏色</b><small>底色維持大地色系，只換按鈕與標題的顏色</small></div><div class="pal">${Object.keys(PALETTES).map(k => `<button data-pal="${k}" class="${S.palette === k ? 'on' : ''}"><i style="--c:${dark ? PALETTES[k].sd : PALETTES[k].sw}"></i>${PALETTES[k].name}</button>`).join('')}</div></div>
@@ -63,7 +65,7 @@ function initSet() {
   box.addEventListener('click', async e => {
     const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = ['scale', 'hapLv', 'snoozeMin', 'ringMin', 'wkStart'].includes(k) ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } if (k === 'ringShow' && S.ringShow === 'auto' && IS_APP) { const p = permState(); if (p && !p.overlay) setTimeout(async () => { if (await ask('跳出上方卡片需要「顯示在其他 App 上層」權限。\n沒有這個權限時，會改用一般通知（往旁邊滑掉＝關閉）。\n要前往開啟嗎？', '前往開啟')) NB.permAsk('overlay'); }, 200); } saveS(); applyTheme(); renderSet(); dataChanged(); return; }
     const pal = e.target.closest('[data-pal]'); if (pal) { S.palette = pal.dataset.pal; saveS(); applyTheme(); renderSet(); return; }
-    const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw, cur = k === 'alarmVib' || k === 'progOn' ? S[k] !== false : !!S[k]; S[k] = !cur; saveS(); sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]); dataChanged(); return; }
+    const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw, cur = ['alarmVib', 'progOn', 'calLunar', 'calFest'].includes(k) ? S[k] !== false : !!S[k]; S[k] = !cur; saveS(); if (k === 'calLunar' || k === 'calFest') { try { renderTodo(); renderPlan(); renderProg(); } catch (x) {} } sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]); dataChanged(); return; }
     const pm = e.target.closest('[data-perm]'); if (pm) { if (pm.dataset.perm === 'notif' && !IS_APP) { webNotif(); return; } NB.permAsk(pm.dataset.perm); setTimeout(renderSet, 1500); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'welcome') welcome(); else if (a === 'shift') openShift(); else if (a === 'src') { await shiftSource(); renderSet(); } else if (a === 'import') { await shiftImport(); renderSet(); }

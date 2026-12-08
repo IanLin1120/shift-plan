@@ -315,3 +315,12 @@ textarea{font:inherit;resize:vertical}
 .rgSwipe span{font-size:.92rem;font-weight:700;color:#e0c79e}
 #ringV{touch-action:none}
 .rgBtns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.8rem}.rgBtns .btn{width:100%;min-height:3.4rem}
+
+/* v1.4.1 月曆：農曆一行＋節日一行，各自可開關；格子高度固定，不會忽高忽低 */
+.cd .lun.lf{font-weight:800}
+.cal.cLun.cFest .cd{min-height:4.5rem}.cal.cLun:not(.cFest) .cd,.cal.cFest:not(.cLun) .cd{min-height:3.95rem}
+.plCal.cLun.cFest .cd{min-height:5rem}.plCal.cLun:not(.cFest) .cd,.plCal.cFest:not(.cLun) .cd{min-height:4.45rem}
+/* 月曆下方：左邊農曆與下一個節日，右邊農曆開關 */
+.lunS{padding:0;gap:0;overflow:hidden}.lunM{display:flex;align-items:center;gap:.6rem;flex:1;min-width:0;padding:.6rem .5rem .6rem .75rem;text-align:left}
+.lunTg{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;width:4.4rem;align-self:stretch;border-left:1px solid var(--border-soft);padding:.4rem 0}
+.lunTg small{font-size:.7rem;font-weight:800;color:var(--muted)}.lunTg .sw2{pointer-events:none;transform:scale(.85)}

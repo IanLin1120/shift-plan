@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         web = new WebView(this); web.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.setBackgroundColor(Color.parseColor("#efe5d3")); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         /* Android 15 以上一律「滿版到邊」：自己把狀態列、導覽列、鍵盤的高度留出來，畫面才不會被蓋住 */
-        root = new android.widget.FrameLayout(this); root.setBackgroundColor(Color.parseColor("#efe5d3")); root.addView(web); setContentView(root);
+        root = new android.widget.FrameLayout(this); root.setBackgroundColor(Color.parseColor("#efe5d3")); root.addView(web); setContentView(root); setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         if (Build.VERSION.SDK_INT >= 35) root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { @Override public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets ins) {
             android.graphics.Insets bars = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()), ime = ins.getInsets(android.view.WindowInsets.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom)); return android.view.WindowInsets.CONSUMED; } });
@@ -261,7 +261,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean sndSave(String name, String b64) { try { if (name.contains("/") || name.contains("..")) return false; FileOutputStream o = new FileOutputStream(new File(sndDir(MainActivity.this), name)); o.write(Base64.decode(b64, Base64.DEFAULT)); o.close(); return true; } catch (Exception e) { return false; } }
         @JavascriptInterface public void sndDel(String name) { if (name.contains("/") || name.contains("..")) return; new File(sndDir(MainActivity.this), name).delete(); }
         @JavascriptInterface public void sndPlay(final String spec) { runOnUiThread(new Runnable() { public void run() { try { sndStop(); JSONObject o = new JSONObject(spec); String k = o.optString("k"), s = "sys".equals(k) ? o.optString("uri") : ("file".equals(k) || "tts".equals(k)) ? "file:" + o.optString("f") : "";
-            prev = new MediaPlayer(); prev.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); prev.setDataSource(MainActivity.this, AlarmService.resolve(MainActivity.this, s, RingtoneManager.TYPE_ALARM)); prev.prepare(); prev.start(); } catch (Throwable t) { } } }); }
+            prev = new MediaPlayer(); prev.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());   /* 試聽用「媒體音量」，不是鬧鐘音量 */ prev.setDataSource(MainActivity.this, AlarmService.resolve(MainActivity.this, s, RingtoneManager.TYPE_ALARM)); prev.prepare(); prev.start(); } catch (Throwable t) { } } }); }
         @JavascriptInterface public void sndStop() { try { if (prev != null) { prev.stop(); prev.release(); } } catch (Throwable t) { } prev = null; }
         /* ---------- 手機內建文字轉語音（離線），存成音檔當鈴聲 ---------- */
         @JavascriptInterface public String ttsVoices() {

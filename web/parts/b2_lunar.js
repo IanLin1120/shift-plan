@@ -66,6 +66,14 @@ function calSub(k) { const h = holName(k); const f = festOf(k), t = termOf(k), l
   if (t) return {t, c: 'term'};
   if (l) return {t: l.d === 1 ? (l.leap ? '閏' + l.m.slice(1) : l.m) : l.dn, c: l.d === 1 ? 'lm' : ''};
   return null; }
+/* 月曆格子：農曆（每天都顯示，可關）＋節日／節氣／放假（另一行，可關） */
+const calLunOn = () => S.calLunar !== false, calFestOn = () => S.calFest !== false;
+const calModeCls = () => (calLunOn() ? 'cLun' : '') + (calFestOn() ? ' cFest' : '');
+function calSubHtml(k) { const L = calLunOn(), F = calFestOn(); if (!L && !F) return '';
+  const l = lunarOf(k), x = calSub(k), fx = x && x.c !== '' && x.c !== 'lm' ? x : null;
+  const lun = L ? `<i class="lun ${l && l.d === 1 ? 'lm' : ''}">${l ? esc(l.d === 1 ? (l.leap ? '閏' + l.m.slice(1) : l.m) : l.dn) : ''}</i>` : '';
+  const fest = F ? `<i class="lun lf ${fx ? fx.c : ''}">${fx ? esc(fx.t) : ''}</i>` : '';
+  return lun + fest; }
 /* 格子很窄：節日名稱最多 4 個字 */
 const FEST_SHORT = {農曆除夕: '除夕', 行憲紀念日: '行憲紀念', 春節補假: '補假', 西洋情人節: '情人節', 和平紀念日: '和平紀念', 台灣光復節: '光復節', 七夕情人節: '七夕', 國父誕辰: '國父誕辰', 中華民國開國紀念日: '元旦', 民族掃墓節: '清明節', 兒童節及民族掃墓節: '清明節'};
 /* 去掉重複（例如「農曆除夕」和「除夕」只留一個） */
@@ -80,7 +88,7 @@ function nextEvents(from, n) { const out = []; let k = from;
   return out; }
 function lunarStrip(k) { const today = ymd(new Date()), l = lunarOf(k || today), nx = nextEvents(today, 2).filter(e => e.k !== today)[0], tdi = dayInfo(today);
   const tn = [...(tdi.hol && !/^週[六日]$/.test(tdi.hol) ? [tdi.hol] : []), ...tdi.fest, ...(tdi.term ? [tdi.term] : [])];
-  return `<button class="lunS" data-a="festList"><span class="lunI">🏮</span><span class="lunT"><b>${l ? `農曆 ${l.m}${l.dn}` : '今天'}${tn.length ? '・' + esc(uniqN(tn).join('・')) : ''}</b>${nx ? `<small>下一個：${esc(nx.names.slice(0, 2).join('・'))}　${(ymdDate(nx.k).getMonth() + 1)}/${ymdDate(nx.k).getDate()}（${nx.i === 1 ? '明天' : '還有 ' + nx.i + ' 天'}）</small>` : ''}</span><span class="chev">›</span></button>`; }
+  return `<div class="lunS"><button class="lunM" data-a="festList"><span class="lunI">🏮</span><span class="lunT"><b>${l ? `農曆 ${l.m}${l.dn}` : '今天'}${tn.length ? '・' + esc(uniqN(tn).join('・')) : ''}</b>${nx ? `<small>下一個：${esc(nx.names.slice(0, 2).join('・'))} ${(ymdDate(nx.k).getMonth() + 1)}/${ymdDate(nx.k).getDate()}・${nx.i === 1 ? '明天' : nx.i + ' 天後'}</small>` : ''}</span><span class="chev">›</span></button><button class="lunTg ${calLunOn() ? 'on' : ''}" data-a="lunToggle" aria-label="月曆顯示農曆"><small>農曆</small><span class="sw2 ${calLunOn() ? 'on' : ''}"></span></button></div>`; }
 
 /* ---------- 節日與節氣一覽（一整年） ---------- */
 function festList(Y0) { return new Promise(res => { let Y = Y0 || new Date().getFullYear(), tab = 'all'; const sh = sheet({title: '🏮 節日・節氣・國定假日', full: true, onClose() { res(); }});
@@ -106,4 +114,6 @@ function festList(Y0) { return new Promise(res => { let Y = Y0 || new Date().get
 function dayInfoLine(k, cls) { const i = dayInfo(k), L = uniqN([...(i.hol ? [i.hol] : []), ...i.fest]), wk = holWork(k);
   if (!i.lunarTxt && !L.length && !i.term && !wk) return '';
   return `<div class="dInfo ${cls || ''}">${i.lunarTxt ? `<span>🏮 農曆 ${i.lunarTxt}</span>` : ''}${i.hol ? `<em class="fTag off">放假</em>` : ''}${wk ? `<em class="fTag wk">補班</em>` : ''}${L.map(x => `<span class="dF">${esc(x)}</span>`).join('')}${i.term ? `<span class="dT">${i.term}${TERM_TIP[i.term] ? '・' + TERM_TIP[i.term] : ''}</span>` : ''}</div>`; }
-document.addEventListener('click', e => { const b = e.target.closest('[data-a="festList"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); buzz(10); festList(); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-a="festList"],[data-a="lunToggle"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); buzz(10);
+  if (b.dataset.a === 'festList') { festList(); return; }
+  S.calLunar = !calLunOn(); saveS(); toast(S.calLunar ? '🏮 月曆顯示農曆' : '月曆隱藏農曆'); try { renderTodo(); } catch (x) {} try { renderPlan(); } catch (x) {} try { renderProg(); } catch (x) {} }, true);
